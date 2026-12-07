@@ -94,3 +94,100 @@ document.addEventListener("DOMContentLoaded", () => {
       let pctSum = 0;
       document.querySelectorAll(".pct-share-input").forEach((inp) => {
         const val = parseFloat(inp.value || "0") || 0;
+        pctSum += val;
+        const uid = inp.dataset.uid;
+        const preview = document.querySelector(`.pct-amount-preview[data-uid="${uid}"]`);
+        if (preview) preview.textContent = ((total * val) / 100).toFixed(2);
+      });
+      const rem = 100 - pctSum;
+      if (Math.abs(rem) <= 0.01) {
+        statusBanner.className = "bb-split-validation-banner valid";
+        statusBanner.textContent = `Percentages total 100.00% (Total ${total.toFixed(2)}).`;
+      } else {
+        statusBanner.className = "bb-split-validation-banner invalid";
+        statusBanner.textContent = `Percentages total ${pctSum.toFixed(2)}% — remaining: ${rem.toFixed(2)}%.`;
+      }
+    }
+  }
+
+  function renderMembersRows(members) {
+    if (!participantsContainer) return;
+    participantsContainer.innerHTML = members
+      .map(
+        (m) => `
+      <div class="bb-split-row">
+        <div class="d-flex align-items-center gap-2">
+          <input class="form-check-input participant-check" type="checkbox" name="participants" value="${m.id}" id="part_${m.id}" checked>
+          <label class="form-check-label fw-semibold" for="part_${m.id}">${m.name}</label>
+        </div>
+        <div class="split-equal-col text-end num-tabular">
+          <span class="small text-muted">Share: </span>
+          <strong class="equal-share-preview" data-uid="${m.id}">0.00</strong>
+        </div>
+        <div class="split-custom-col d-none" style="width: 140px;">
+          <input type="number" step="0.01" min="0" class="form-control form-control-sm custom-share-input num-tabular" name="custom_amount_${m.id}" placeholder="0.00">
+        </div>
+        <div class="split-pct-col d-none d-flex align-items-center gap-2">
+          <input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm pct-share-input num-tabular" style="width: 90px;" data-uid="${m.id}" name="percentage_${m.id}" placeholder="0">
+          <span class="small text-muted">% (<span class="pct-amount-preview num-tabular" data-uid="${m.id}">0.00</span>)</span>
+        </div>
+      </div>`
+      )
+      .join("");
+    bindRowListeners();
+    setSplitMode(splitSelect?.value || "equal");
+  }
+
+  function bindRowListeners() {
+    document.querySelectorAll(".participant-check, .custom-share-input, .pct-share-input").forEach((el) => {
+      el.addEventListener("input", recalculateSplitPreview);
+      el.addEventListener("change", recalculateSplitPreview);
+    });
+  }
+
+  if (groupSelect && groupSelect.tagName === "SELECT") {
+    groupSelect.addEventListener("change", async () => {
+      const gid = groupSelect.value;
+      try {
+        const res = await fetch(`/expenses/api/group/${gid}/members`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (baseCurrencyEl) {
+          baseCurrencyEl.dataset.currency = data.currency;
+          baseCurrencyEl.textContent = data.currency;
+        }
+        if (currencySelect) currencySelect.value = data.currency;
+        if (paidBySelect) {
+          paidBySelect.innerHTML = data.members
+            .map((m) => `<option value="${m.id}">${m.name}</option>`)
+            .join("");
+        }
+        if (categorySelect) {
+          categorySelect.innerHTML =
+            `<option value="0">General / Uncategorized</option>` +
+            data.categories.map((c) => `<option value="${c.id}">${c.name}</option>`).join("");
+        }
+        renderMembersRows(data.members);
+        updateCurrencyVisibility();
+      } catch (err) {
+        console.error(err);
+      }
+    });
+  }
+
+  splitTabs.forEach((tab) => {
+    tab.addEventListener("click", () => setSplitMode(tab.dataset.splitTab));
+  });
+  if (splitSelect) {
+    splitSelect.addEventListener("change", () => setSplitMode(splitSelect.value));
+  }
+  if (amountInput) amountInput.addEventListener("input", recalculateSplitPreview);
+  if (rateInput) rateInput.addEventListener("input", recalculateSplitPreview);
+  if (currencySelect) currencySelect.addEventListener("change", updateCurrencyVisibility);
+  if (recurringCheckbox) recurringCheckbox.addEventListener("change", updateRecurringVisibility);
+
+  bindRowListeners();
+  updateCurrencyVisibility();
+  updateRecurringVisibility();
+  if (splitSelect) setSplitMode(splitSelect.value || "equal");
+});
