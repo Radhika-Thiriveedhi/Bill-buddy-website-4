@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Expense History — BillBuddy{% endblock %}
+{% block page_heading %}Expense History &amp; Audit Log{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="bb-card">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">Chronological Expense Ledger</h2>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-bb mb-0">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Title</th>
+              <th>Group</th>
+              <th class="text-end">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for exp in expenses %}
+              <tr>
+                <td class="small text-muted">{{ exp.expense_date.strftime('%d %b %Y') }}</td>
+                <td><a href="{{ url_for('expenses.expense_details', expense_id=exp.id) }}" class="fw-semibold text-dark">{{ exp.title }}</a></td>
+                <td class="small">{{ exp.group.name }}</td>
+                <td class="text-end fw-bold num-tabular">{{ exp.amount_paise|currency(exp.group.currency) }}</td>
+              </tr>
