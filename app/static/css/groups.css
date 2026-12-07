@@ -20,3 +20,25 @@
   font-size: 0.74rem;
   font-weight: 600;
   padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background-color: var(--bb-bg-muted);
+  color: var(--bb-ink-muted);
+}
+
+.bb-budget-track {
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--bb-bg-muted);
+  overflow: hidden;
+}
+
+.bb-budget-fill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--bb-primary);
+  transition: width 0.3s ease;
+}
+
+.bb-budget-fill.over-budget {
+  background-color: var(--bb-accent);
+}
