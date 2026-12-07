@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Admin Console — BillBuddy{% endblock %}
+{% block page_heading %}Platform Admin Dashboard{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">Monitor registered users, expense groups, platform volume, and reported activity.</p>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="bb-kpi-card">
+      <div class="bb-kpi-label">Registered Users</div>
+      <div class="bb-kpi-value">{{ stats.total_users }}</div>
+      <div class="bb-kpi-sub">{{ stats.active_users }} active</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="bb-kpi-card">
+      <div class="bb-kpi-label">Total Groups</div>
+      <div class="bb-kpi-value">{{ stats.total_groups }}</div>
+      <div class="bb-kpi-sub">Shared ledgers</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="bb-kpi-card">
+      <div class="bb-kpi-label">Recorded Expenses</div>
+      <div class="bb-kpi-value">{{ stats.total_expenses }}</div>
+      <div class="bb-kpi-sub">Verified splits</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="bb-kpi-card">
+      <div class="bb-kpi-label">Expense Volume</div>
+      <div class="bb-kpi-value">{{ stats.total_expense_volume_paise|currency('INR') }}</div>
+      <div class="bb-kpi-sub">Tracked total</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="bb-kpi-card">
+      <div class="bb-kpi-label">Settlements</div>
+      <div class="bb-kpi-value">{{ stats.total_settlements }}</div>
+      <div class="bb-kpi-sub">Recorded payouts</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="bb-kpi-card" style="background: var(--bb-accent-soft);">
+      <div class="bb-kpi-label" style="color: var(--bb-accent-hover);">Open Reports</div>
+      <div class="bb-kpi-value amount-negative">{{ stats.open_reports }}</div>
+      <div class="bb-kpi-sub">Needs review</div>
+    </div>
+  </div>
+</div>
+
+<!-- Flagged / Reported Activity -->
+<div class="bb-card mb-4">
+  <div class="bb-card-header">
+    <h2 class="h6 mb-0 fw-bold">Reported Expenses &amp; Activity</h2>
+    <span class="bb-badge bb-badge-terracotta">{{ stats.open_reports }} open</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bb mb-0">
+      <thead>
+        <tr>
+          <th>Reported By</th>
+          <th>Details</th>
+          <th>Reason</th>
+          <th>Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rep in reported_logs %}
+          <tr>
+            <td class="small fw-semibold">{{ rep.user.name }}</td>
+            <td class="small">{{ rep.action }} — {{ rep.details }}</td>
+            <td class="small text-muted">{{ rep.report_reason }}</td>
+            <td>
+              {% if rep.report_resolved %}
+                <span class="bb-badge bb-badge-pine">Resolved</span>
+              {% else %}
+                <span class="bb-badge bb-badge-terracotta">Open</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              {% if not rep.report_resolved %}
+                <form method="POST" action="{{ url_for('admin.resolve_report', log_id=rep.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-primary" type="submit">Mark Resolved</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-3">No reported items at the moment.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- User Management -->
+  <div class="col-lg-7">
+    <div class="bb-card">
