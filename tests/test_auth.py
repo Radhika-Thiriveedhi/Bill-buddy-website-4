@@ -37,3 +37,14 @@ def test_admin_route_access_control(client, users):
     res_admin = client.get("/admin/")
     assert res_admin.status_code == 200
     assert b"Platform Admin Dashboard" in res_admin.data
+
+
+def test_public_health_and_stats_endpoints(client, users):
+    assert client.get("/about").status_code == 200
+    h = client.get("/health")
+    assert h.status_code == 200
+    assert h.get_json() == {"status": "ok", "service": "BillBuddy"}
+
+    s = client.get("/api/stats")
+    assert s.status_code == 200
+    assert s.get_json()["users"] >= 4

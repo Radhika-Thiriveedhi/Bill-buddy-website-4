@@ -1,5 +1,5 @@
 import os
-from flask import Blueprint, current_app, flash, redirect, render_template, send_from_directory, url_for
+from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, send_from_directory, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from extensions import db
 from app.forms import ChangePasswordForm, ForgotPasswordForm, LoginForm, ProfileForm, RegisterForm
@@ -181,3 +181,20 @@ def uploaded_avatar(filename):
 @login_required
 def uploaded_receipt(filename):
     return send_from_directory(current_app.config["RECEIPTS_FOLDER"], filename)
+
+
+@auth_bp.route("/health")
+def health():
+    """Return service readiness status payload as JSON."""
+    return jsonify({"status": "ok", "service": "BillBuddy"}), 200
+
+
+@auth_bp.route("/api/stats")
+def api_stats():
+    """Return live platform counts for users, groups, expenses, and settlements."""
+    return jsonify({
+        "users": User.query.count(),
+        "groups": Group.query.count(),
+        "expenses": Expense.query.count(),
+        "settlements": Settlement.query.count(),
+    })
