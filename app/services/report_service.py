@@ -161,3 +161,166 @@ def generate_csv_report(report_data: dict, save_dir: str | None = None) -> tuple
     for exp in report_data["expenses"]:
         writer.writerow([
             exp.id,
+            exp.expense_date.isoformat(),
+            exp.group.name,
+            exp.title,
+            exp.category.name if exp.category else "Uncategorized",
+            exp.payer.name if exp.payer else "",
+            exp.split_type.title(),
+            exp.currency,
+            f"{from_paise(exp.original_amount_paise):.2f}",
+            f"{from_paise(exp.amount_paise):.2f}",
+        ])
+
+    data_bytes = output.getvalue().encode("utf-8-sig")
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename = f"billbuddy_report_{stamp}.csv"
+    if save_dir:
+        os.makedirs(save_dir, exist_ok=True)
+        with open(os.path.join(save_dir, filename), "wb") as f:
+            f.write(data_bytes)
+    return filename, data_bytes
+
+
+def generate_pdf_statement(report_data: dict, user_name: str, save_dir: str | None = None) -> tuple[str, bytes]:
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buf,
+        pagesize=A4,
+        rightMargin=16 * mm,
+        leftMargin=16 * mm,
+        topMargin=16 * mm,
+        bottomMargin=16 * mm,
+    )
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle(
+        "BBTitle",
+        parent=styles["Heading1"],
+        fontSize=18,
+        textColor=colors.HexColor("#1B6B50"),
+        spaceAfter=4,
+    )
+    sub_style = ParagraphStyle(
+        "BBSub",
+        parent=styles["Normal"],
+        fontSize=9.5,
+        textColor=colors.HexColor("#5C574F"),
+        spaceAfter=12,
+    )
+    h2_style = ParagraphStyle(
+        "BBH2",
+        parent=styles["Heading2"],
+        fontSize=12,
+        textColor=colors.HexColor("#1F1D1A"),
+        spaceBefore=10,
+        spaceAfter=6,
+    )
+
+    selected_group = report_data["selected_group"]
+    currency = selected_group.currency if selected_group else "INR"
+    scope_label = selected_group.name if selected_group else "All Active Groups"
+
+    elements = [
+        Paragraph("BillBuddy Expense & Settlement Statement", title_style),
+        Paragraph(
+            f"Prepared for: {user_name} &nbsp;|&nbsp; Scope: {scope_label} &nbsp;|&nbsp; Generated: {datetime.now().strftime('%d %b %Y')}",
+            sub_style,
+        ),
+    ]
+
+    # Summary strip
+    summary_rows = [
+        ["Total Expenses", "Total Settlements", "Recorded Entries"],
+        [
+            format_currency(report_data["total_spent_paise"], currency),
+            format_currency(report_data["total_settled_paise"], currency),
+            str(report_data["expense_count"]),
+        ],
+    ]
+    summary_tbl = Table(summary_rows, colWidths=[58 * mm, 58 * mm, 58 * mm])
+    summary_tbl.setStyle(
+        TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#EAF4F0")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#1B6B50")),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 9.5),
+            ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+            ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#D7D0C3")),
+            ("INNERGRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#E6E1D6")),
+            ("TOPPADDING", (0, 0), (-1, -1), 7),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+        ])
+    )
+    elements.append(summary_tbl)
+    elements.append(Spacer(1, 10))
+
+    # Group simplified balances if single group selected
+    if selected_group:
+        ledger = compute_group_ledger(selected_group.id)
+        elements.append(Paragraph("Outstanding Simplified Balances", h2_style))
+        transfers = ledger.get("active_transfers", [])
+        if transfers:
+            bal_rows = [["From", "To", "Amount"]]
+            for tr in transfers:
+                bal_rows.append([
+                    tr["from_user"].name,
+                    tr["to_user"].name,
+                    format_currency(tr["amount_paise"], currency),
+                ])
+            bal_tbl = Table(bal_rows, colWidths=[60 * mm, 60 * mm, 54 * mm])
+            bal_tbl.setStyle(
+                TableStyle([
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F2EFE9")),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 9),
+                    ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#D7D0C3")),
+                    ("INNERGRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#E6E1D6")),
+                    ("TOPPADDING", (0, 0), (-1, -1), 5),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                ])
+            )
+            elements.append(bal_tbl)
+        else:
+            elements.append(Paragraph("All balances in this group are settled.", styles["Normal"]))
+        elements.append(Spacer(1, 8))
+
+    elements.append(Paragraph("Expense Ledger", h2_style))
+    exp_rows = [["Date", "Group", "Title", "Category", "Paid By", "Amount"]]
+    for exp in report_data["expenses"][:60]:
+        exp_rows.append([
+            exp.expense_date.strftime("%d %b %Y"),
+            exp.group.name[:18],
+            exp.title[:26],
+            (exp.category.name if exp.category else "General")[:16],
+            (exp.payer.name if exp.payer else "")[:16],
+            format_currency(exp.amount_paise, exp.group.currency),
+        ])
+    if len(exp_rows) == 1:
+        exp_rows.append(["-", "-", "No expenses recorded", "-", "-", "-"])
+
+    exp_tbl = Table(exp_rows, colWidths=[24 * mm, 30 * mm, 44 * mm, 26 * mm, 26 * mm, 26 * mm])
+    exp_tbl.setStyle(
+        TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1B6B50")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 8.2),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#FAF8F5")]),
+            ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#D7D0C3")),
+            ("INNERGRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#E6E1D6")),
+            ("ALIGN", (-1, 0), (-1, -1), "RIGHT"),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ])
+    )
+    elements.append(exp_tbl)
+    doc.build(elements)
+
+    pdf_bytes = buf.getvalue()
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename = f"billbuddy_statement_{stamp}.pdf"
+    if save_dir:
+        os.makedirs(save_dir, exist_ok=True)
+        with open(os.path.join(save_dir, filename), "wb") as f:
+            f.write(pdf_bytes)
+    return filename, pdf_bytes
