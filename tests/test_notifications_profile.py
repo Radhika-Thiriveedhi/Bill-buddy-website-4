@@ -68,3 +68,14 @@ def test_notifications_unread_count_api(client, users):
     res = client.get("/notifications/api/unread-count")
     assert res.status_code == 200
     assert res.get_json()["unread_count"] == 1
+
+
+def test_forgot_password_resets_login_credentials(client, users):
+    res = client.post("/forgot-password", data={
+        "email": "charlie@test.com",
+        "new_password": "ResetPass@999",
+        "confirm_password": "ResetPass@999",
+    }, follow_redirects=True)
+    assert res.status_code == 200
+    assert b"Password updated" in res.data
+    assert users["charlie"].check_password("ResetPass@999")
