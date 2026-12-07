@@ -8,6 +8,7 @@ from app.utils.currency import convert_to_base_paise, format_currency
 
 
 def compute_next_due_date(base_date: date, interval: str) -> date | None:
+    """Calculate next recurring due date for weekly, monthly, or yearly schedules."""
     if interval == "weekly":
         return base_date + timedelta(days=7)
     if interval == "monthly":

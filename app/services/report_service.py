@@ -14,6 +14,7 @@ from app.utils.currency import format_currency, from_paise
 
 
 def get_user_accessible_groups(user_id: int) -> list[Group]:
+    """Return active groups belonging to user_id sorted alphabetically."""
     return (
         Group.query.join(GroupMember)
         .filter(GroupMember.user_id == user_id, GroupMember.status == "active")
@@ -23,6 +24,7 @@ def get_user_accessible_groups(user_id: int) -> list[Group]:
 
 
 def build_reports_data(user_id: int, group_id: int | None = None, year: int | None = None) -> dict:
+    """Aggregate chart series, category totals, and ledger breakdown across accessible groups."""
     groups = get_user_accessible_groups(user_id)
     group_ids = [g.id for g in groups]
     if group_id and group_id in group_ids:
