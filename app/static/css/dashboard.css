@@ -1,0 +1,72 @@
+/* App Shell (Sidebar + Topbar + Workspace) */
+.bb-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.bb-sidebar {
+  width: 256px;
+  background-color: #F5F2EB;
+  border-right: 1px solid var(--bb-border);
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 0.95rem;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.bb-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 1.25rem;
+}
+
+.bb-nav-section-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--bb-ink-soft);
+  font-weight: 700;
+  padding: 0.75rem 0.75rem 0.25rem;
+}
+
+.bb-nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.85rem;
+  border-radius: 10px;
+  color: var(--bb-ink-muted);
+  font-weight: 500;
+  font-size: 0.92rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.bb-nav-link:hover {
+  background-color: #EAE4D8;
+  color: var(--bb-ink);
+}
+
+.bb-nav-link.active {
+  background-color: var(--bb-primary);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.bb-nav-link-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.bb-main-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
