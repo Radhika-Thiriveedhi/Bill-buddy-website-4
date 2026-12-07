@@ -1,0 +1,22 @@
+@media (max-width: 991.98px) {
+  .bb-sidebar {
+    position: fixed;
+    left: -270px;
+    top: 0;
+    z-index: 1050;
+    transition: left 0.22s ease;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+  }
+
+  .bb-sidebar.open {
+    left: 0;
+  }
+
+  .bb-sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(31, 29, 26, 0.35);
+    z-index: 1040;
+  }
+
