@@ -42,3 +42,47 @@ class User(UserMixin, db.Model):
     sent_settlements = db.relationship(
         "Settlement", back_populates="sender", foreign_keys="Settlement.sender_id"
     )
+    received_settlements = db.relationship(
+        "Settlement", back_populates="receiver", foreign_keys="Settlement.receiver_id"
+    )
+    notifications = db.relationship(
+        "Notification", back_populates="user", cascade="all, delete-orphan"
+    )
+    activity_logs = db.relationship(
+        "ActivityLog", back_populates="user", cascade="all, delete-orphan"
+    )
+
+    def set_password(self, password: str) -> None:
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password: str) -> bool:
+        return check_password_hash(self.password_hash, password)
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == "admin"
+
+    @property
+    def initials(self) -> str:
+        parts = [p for p in self.name.strip().split() if p]
+        if not parts:
+            return "U"
+        if len(parts) == 1:
+            return parts[0][0].upper()
+        return (parts[0][0] + parts[-1][0]).upper()
+
+    def get_id(self):
+        return str(self.id)
+
+    def __repr__(self) -> str:
+        return f"<User {self.id} {self.email}>"
+
+
+@login_manager.user_loader
+def load_user(user_id):
+    if not user_id:
+        return None
+    user = db.session.get(User, int(user_id))
+    if user and not user.is_active:
+        return None
+    return user
