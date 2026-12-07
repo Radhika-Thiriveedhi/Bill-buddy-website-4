@@ -2,6 +2,7 @@ import pytest
 from app.services.split_service import (
     calculate_custom_split,
     calculate_equal_split,
+    build_splits,
     calculate_percentage_split,
 )
 
@@ -29,3 +30,25 @@ def test_percentage_split_validates_100_percent_and_rounding():
 
     with pytest.raises(ValueError, match="100%"):
         calculate_percentage_split(300000, {1: "50", 2: "30", 3: "10"})
+
+
+def test_split_engine_rejects_invalid_inputs_and_deduplicates_members():
+    dedup = calculate_equal_split(5000, [10, 10, 20])
+    assert [s["user_id"] for s in dedup] == [10, 20]
+    assert [s["share_amount_paise"] for s in dedup] == [2500, 2500]
+
+    with pytest.raises(ValueError, match="greater than zero"):
+        calculate_equal_split(0, [1, 2])
+    with pytest.raises(ValueError, match="at least one member"):
+        calculate_equal_split(1000, [])
+    with pytest.raises(ValueError, match="negative"):
+        calculate_custom_split(1000, {1: 1200, 2: -200})
+    with pytest.raises(ValueError, match="Unsupported split type"):
+        build_splits("shares", 1000, [1, 2])
+
+
+def test_percentage_split_remainder_allocation_exact_sum():
+    # ₹10.00 (1000 paise) split 33.33 / 33.33 / 33.34 distributes remainder cleanly
+    splits = calculate_percentage_split(1001, {1: "33.33", 2: "33.33", 3: "33.34"})
+    assert sum(s["share_amount_paise"] for s in splits) == 1001
+    assert all(s["percentage_bps"] is not None for s in splits)
