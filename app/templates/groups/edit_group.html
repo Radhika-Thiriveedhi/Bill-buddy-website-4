@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ group.name }} — BillBuddy{% endblock %}
+{% block page_heading %}Group Settings — {{ group.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="bb-card p-4 mb-4">
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+          {{ form.name.label(class="form-label fw-semibold small") }}
+          {{ form.name(class="form-control") }}
+          {% for err in form.name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            {{ form.group_type.label(class="form-label fw-semibold small") }}
+            {{ form.group_type(class="form-select") }}
+          </div>
+          <div class="col-sm-6">
+            {{ form.currency.label(class="form-label fw-semibold small") }}
+            {{ form.currency(class="form-select") }}
+          </div>
+        </div>
+        <div class="mb-3">
+          {{ form.budget_limit.label(class="form-label fw-semibold small") }}
+          {{ form.budget_limit(class="form-control") }}
+        </div>
