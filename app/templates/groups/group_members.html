@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Members — {{ group.name }}{% endblock %}
+{% block page_heading %}Members · {{ group.name }}{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">Manage group roles, invitations, and member balances.</p>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <a href="{{ url_for('groups.group_details', group_id=group.id) }}" class="btn btn-sm btn-warm-ghost">
+    <i class="bi bi-arrow-left me-1"></i> Back to Group
+  </a>
+  <div class="d-flex gap-2">
+    {% if membership.role == 'organizer' %}
+      <a href="{{ url_for('members.invite_member', group_id=group.id) }}" class="btn btn-sm btn-primary">
+        <i class="bi bi-person-plus me-1"></i> Add / Invite Member
+      </a>
+    {% endif %}
+    <form method="POST" action="{{ url_for('members.leave_group', group_id=group.id) }}" data-confirm="Leave this group?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm btn-warm-ghost">Leave Group</button>
+    </form>
+  </div>
+</div>
+
+<div class="bb-card">
+  <div class="table-responsive">
+    <table class="table table-bb mb-0">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th>Status</th>
+          <th>Role</th>
+          <th class="text-end">Group Balance</th>
+          {% if membership.role == 'organizer' %}<th class="text-end">Actions</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in members %}
+          {% set net = net_balances.get(m.user_id, 0) %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
