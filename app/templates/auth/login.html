@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% set public_page = true %}
+{% block title %}Sign In — BillBuddy{% endblock %}
+
+{% block public_content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="bb-card p-4 p-md-5">
+        <div class="mb-4">
+          <h1 class="h3 mb-1">Welcome back</h1>
+          <p class="text-muted small mb-0">Sign in to inspect balances, add bills, and settle up.</p>
+        </div>
+
+        <form method="POST" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="mb-3">
+            {{ form.email.label(class="form-label fw-semibold small") }}
+            {{ form.email(class="form-control", placeholder="you@example.com") }}
+            {% for err in form.email.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between">
+              {{ form.password.label(class="form-label fw-semibold small") }}
+              <a href="{{ url_for('auth.forgot_password') }}" class="small">Forgot password?</a>
+            </div>
+            {{ form.password(class="form-control", placeholder="Enter your password") }}
+            {% for err in form.password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="form-check mb-4">
+            {{ form.remember_me(class="form-check-input") }}
+            {{ form.remember_me.label(class="form-check-label small text-muted") }}
+          </div>
+          {{ form.submit(class="btn btn-primary w-100 py-2") }}
+        </form>
+
+        <div class="mt-4 pt-3 border-top" style="border-color: var(--bb-border) !important;">
+          <div class="small text-muted mb-2 fw-semibold">Demo accounts (pre-seeded):</div>
+          <div class="p-2 rounded-3 small" style="background: var(--bb-bg-muted);">
+            <div><strong>Member / Organizer:</strong> <code>ananya@billbuddy.in</code> / <code>Member@123</code></div>
+            <div><strong>Member:</strong> <code>rohan@billbuddy.in</code> / <code>Member@123</code></div>
+            <div><strong>Platform Admin:</strong> <code>admin@billbuddy.in</code> / <code>Admin@123</code></div>
+          </div>
+        </div>
+
+        <p class="text-center small text-muted mt-4 mb-0">
+          New to BillBuddy? <a href="{{ url_for('auth.register') }}" class="fw-semibold">Create an account</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
