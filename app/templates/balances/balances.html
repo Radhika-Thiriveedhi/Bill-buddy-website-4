@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Balances — BillBuddy{% endblock %}
+{% block page_heading %}Balances Overview{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">See who owes whom across every active group.</p>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('balances.balances') }}" class="btn btn-sm btn-primary">All Group Balances</a>
+    <a href="{{ url_for('balances.my_balances') }}" class="btn btn-sm btn-warm-ghost">My Net Breakdown</a>
+  </div>
+  <input type="search" id="balanceSearchInput" class="form-control form-control-sm" style="max-width: 260px;" placeholder="Filter by person or group...">
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="bb-kpi-card" style="background: var(--bb-primary-soft);">
+      <div class="bb-kpi-label" style="color: var(--bb-primary);">Total Owed to You</div>
+      <div class="bb-kpi-value amount-positive">{{ overview.owed_to_you_paise|currency(current_user.default_currency) }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="bb-kpi-card" style="background: var(--bb-accent-soft);">
+      <div class="bb-kpi-label" style="color: var(--bb-accent-hover);">Total You Owe</div>
+      <div class="bb-kpi-value amount-negative">{{ overview.you_owe_paise|currency(current_user.default_currency) }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="bb-kpi-card">
+      <div class="bb-kpi-label">Overall Net Balance</div>
+      <div class="bb-kpi-value {{ 'amount-positive' if overview.net_balance_paise > 0 else ('amount-negative' if overview.net_balance_paise < 0 else '') }}">
+        {{ '+' if overview.net_balance_paise > 0 else '' }}{{ overview.net_balance_paise|currency(current_user.default_currency) }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  {% for gc in overview.group_cards %}
+    <div class="col-lg-6" data-balance-row>
+      <div class="bb-card h-100">
+        <div class="bb-card-header">
+          <div>
+            <a href="{{ url_for('balances.group_balances', group_id=gc.group.id) }}" class="fw-bold text-dark">{{ gc.group.name }}</a>
+            <div class="small text-muted">{{ gc.group.group_type }}</div>
+          </div>
+          <span class="num-tabular {{ 'amount-positive' if gc.net_paise > 0 else ('amount-negative' if gc.net_paise < 0 else 'amount-neutral') }}">
+            {% if gc.net_paise > 0 %}+{{ gc.net_paise|currency(gc.group.currency) }}{% elif gc.net_paise < 0 %}{{ gc.net_paise|currency(gc.group.currency) }}{% else %}Settled{% endif %}
+          </span>
+        </div>
+        <div class="bb-card-body">
+          {% if gc.transfers %}
+            <div class="d-flex flex-column gap-2">
+              {% for tr in gc.transfers %}
+                <div class="d-flex justify-content-between align-items-center p-2 rounded-3" style="background: var(--bb-bg);">
+                  <span class="small">
+                    {% if tr.direction == 'owe' %}
+                      You owe <strong>{{ tr.other_user.name }}</strong>
+                    {% else %}
+                      <strong>{{ tr.other_user.name }}</strong> owes you
+                    {% endif %}
+                  </span>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="num-tabular {{ 'amount-negative' if tr.direction == 'owe' else 'amount-positive' }}">{{ tr.amount_paise|currency(gc.group.currency) }}</span>
+                    {% if tr.direction == 'owe' %}
+                      <a href="{{ url_for('settlements.record_settlement_view', group_id=gc.group.id, sender_id=current_user.id, receiver_id=tr.other_user.id, amount=tr.amount_paise|major_amount) }}" class="btn btn-sm btn-primary">Pay</a>
+                    {% else %}
+                      <form method="POST" action="{{ url_for('settlements.remind_member') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="group_id" value="{{ gc.group.id }}">
+                        <input type="hidden" name="debtor_id" value="{{ tr.other_user.id }}">
+                        <input type="hidden" name="amount_paise" value="{{ tr.amount_paise }}">
+                        <button type="submit" class="btn btn-sm btn-warm-ghost">Remind</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="small text-muted mb-0">You have no pending balances in this group.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="col-12">
+      <div class="bb-card p-5 text-center text-muted">Join or create a group to track balances.</div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/balance.js') }}"></script>
+{% endblock %}
