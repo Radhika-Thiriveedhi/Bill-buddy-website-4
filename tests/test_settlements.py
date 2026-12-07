@@ -41,3 +41,16 @@ def test_settlement_updates_outstanding_balances(app, users):
     assert ledger["net_balances"][users["bob"].id] == 0
     assert ledger["net_balances"][users["alice"].id] == 0
     assert ledger["simplified_transfers"] == []
+
+
+def test_settlements_page_list_and_filter(client, users):
+    from tests.conftest import login_as
+    grp = Group(name="Team Outing", group_type="Office Team", currency="INR", created_by=users["alice"].id)
+    db.session.add(grp)
+    db.session.flush()
+    db.session.add(GroupMember(group_id=grp.id, user_id=users["alice"].id, role="organizer", status="active"))
+    db.session.commit()
+
+    login_as(client, "alice@test.com")
+    assert client.get("/settlements/").status_code == 200
+    assert client.get(f"/settlements/?group_id={grp.id}").status_code == 200
