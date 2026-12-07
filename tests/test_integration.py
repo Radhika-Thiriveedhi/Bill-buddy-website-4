@@ -54,3 +54,24 @@ def test_end_to_end_group_split_settlement_and_export(client, users):
     assert client.get(f"/reports/export/csv?group_id={grp.id}").status_code == 200
     pdf = client.get(f"/reports/export/pdf?group_id={grp.id}")
     assert pdf.status_code == 200 and pdf.data[:4] == b"%PDF"
+
+
+def test_invalid_forgot_password_and_settlement_validation(client, users):
+    res_forgot = client.post("/forgot-password", data={
+        "email": "missing_user@test.com",
+        "new_password": "NewPass@123",
+        "confirm_password": "NewPass@123",
+    }, follow_redirects=True)
+    assert b"No account was found" in res_forgot.data
+
+    from extensions import db
+    from app.models import Group, GroupMember
+    import pytest
+    grp = Group(name="ValGrp", group_type="Other", currency="INR", created_by=users["alice"].id)
+    db.session.add(grp)
+    db.session.flush()
+    db.session.add(GroupMember(group_id=grp.id, user_id=users["alice"].id, role="organizer", status="active"))
+    db.session.commit()
+
+    with pytest.raises(ValueError, match="same person"):
+        record_settlement(grp, users["alice"], users["alice"].id, users["alice"].id, 5000)
