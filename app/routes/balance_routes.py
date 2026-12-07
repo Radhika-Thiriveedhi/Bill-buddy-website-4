@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template
+from flask import Blueprint, jsonify, render_template
 from flask_login import current_user, login_required
 from app.services import compute_group_ledger, get_user_balance_overview
 from app.utils import require_group_member
@@ -31,3 +31,16 @@ def group_balances(group_id):
         membership=membership,
         ledger=ledger,
     )
+
+
+@balance_bp.route("/api/overview")
+@login_required
+def api_overview():
+    """Return detailed integer-paise balance breakdown for current user as JSON."""
+    overview = get_user_balance_overview(current_user.id)
+    return jsonify({
+        "your_contribution_paise": overview["your_contribution_paise"],
+        "your_share_paise": overview["your_share_paise"],
+        "net_balance_paise": overview["net_balance_paise"],
+        "active_groups": len(overview["group_cards"]),
+    })
