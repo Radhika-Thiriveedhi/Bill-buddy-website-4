@@ -26,3 +26,31 @@
     <table class="table table-bb mb-0">
       <thead>
         <tr>
+          <th>Date</th>
+          <th>Group</th>
+          <th>Title</th>
+          <th>Paid By</th>
+          <th class="text-end">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for exp in data.expenses %}
+          <tr>
+            <td class="small text-muted">{{ exp.expense_date.strftime('%d %b %Y') }}</td>
+            <td class="small">{{ exp.group.name }}</td>
+            <td class="fw-semibold small">{{ exp.title }}</td>
+            <td class="small">{{ exp.payer.name }}</td>
+            <td class="text-end fw-bold num-tabular">{{ exp.amount_paise|currency(exp.group.currency) }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No expenses found for {{ selected_year }}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}
