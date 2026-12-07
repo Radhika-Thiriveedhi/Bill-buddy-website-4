@@ -1,2 +1,3 @@
 - Added brand asset `app/static/images/default-avatar.png`
 - Added brand asset `app/static/images/hero-image.png`
+- Added brand asset `app/static/images/logo.png`
