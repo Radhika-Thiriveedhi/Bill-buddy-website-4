@@ -1,5 +1,10 @@
 # BillBuddy — Shared Expense & Group Settlement Platform
 
+[![Python](https://img.shields.io/badge/Python-3.11-1B6B50.svg)](https://python.org)
+[![Flask](https://img.shields.io/badge/Flask-3.0-C9643B.svg)](https://flask.palletsprojects.com)
+[![Tests](https://img.shields.io/badge/Tests-32_Passing-1B6B50.svg)](#running-tests)
+[![CI](https://github.com/Radhika-Thiriveedhi/Bill-buddy-website-4/actions/workflows/ci.yml/badge.svg)](https://github.com/Radhika-Thiriveedhi/Bill-buddy-website-4/actions/workflows/ci.yml)
+
 BillBuddy is a full-stack FinTech web application built with **Python, Flask, SQLAlchemy, SQLite, Bootstrap 5, Chart.js, ReportLab, and Pytest**. It helps roommates, travel groups, office teams, and families track shared bills, split costs accurately, simplify circular debts, and export clean financial reports.
 
 ## Key Features
@@ -30,7 +35,8 @@ Open `http://127.0.0.1:5000` in your browser. On first launch, `instance/billbud
 
 ```bash
 cd BillBuddy
-pytest -v
+python -m pytest -v
+python scripts/verify_platform.py
 ```
 
 ## JSON API Endpoints
@@ -46,3 +52,8 @@ pytest -v
 ## Contributors
 
 See [CONTRIBUTORS.md](CONTRIBUTORS.md).
+
+## Documentation & Policies
+
+- [System Architecture](docs/ARCHITECTURE.md) • [JSON API & Export Reference](docs/API_REFERENCE.md) • [Developer Guide](docs/DEVELOPER_GUIDE.md)
+- [Contributing Guidelines](CONTRIBUTING.md) • [Code of Conduct](CODE_OF_CONDUCT.md) • [Security Policy](SECURITY.md) • [Changelog](CHANGELOG.md)
