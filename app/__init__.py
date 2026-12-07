@@ -148,3 +148,154 @@ def seed_demo_data():
         category_id=cats["Utilities & Bills"].id,
         expense_date=today - timedelta(days=4),
         description="BESCOM monthly electricity",
+    )
+    create_expense(
+        group=flat,
+        actor=ananya,
+        paid_by_id=ananya.id,
+        title="Fiber Internet",
+        original_amount_paise=90000,  # ₹900
+        currency="INR",
+        exchange_rate="1.0000",
+        split_type="equal",
+        participant_ids=[ananya.id, rohan.id, kabir.id],
+        category_id=cats["Internet & Telecom"].id,
+        expense_date=today - timedelta(days=2),
+        description="ACT Fibernet 300 Mbps",
+        is_recurring=True,
+        recurrence_interval="monthly",
+    )
+
+    record_settlement(
+        group=flat,
+        actor=kabir,
+        sender_id=kabir.id,
+        receiver_id=ananya.id,
+        amount_paise=200000,  # ₹2,000
+        payment_method="upi",
+        settlement_date=today - timedelta(days=1),
+        notes="Partial rent transfer via GPay",
+    )
+
+    # Group 2: Coorg Weekend Trip (Rohan is organizer)
+    trip = Group(
+        name="Coorg Weekend Trip",
+        group_type="Friends Trip",
+        description="Homestay, Innova rental, coffee estate tour, and dinners.",
+        currency="INR",
+        budget_limit_paise=1800000,
+        simplify_debts=True,
+        created_by=rohan.id,
+    )
+    db.session.add(trip)
+    db.session.flush()
+    db.session.add_all([
+        GroupMember(group_id=trip.id, user_id=rohan.id, role="organizer", status="active"),
+        GroupMember(group_id=trip.id, user_id=ananya.id, role="member", status="active"),
+        GroupMember(group_id=trip.id, user_id=kabir.id, role="member", status="active"),
+    ])
+    db.session.commit()
+
+    create_expense(
+        group=trip,
+        actor=rohan,
+        paid_by_id=rohan.id,
+        title="Coffee estate homestay",
+        original_amount_paise=600000,  # ₹6,000
+        currency="INR",
+        exchange_rate="1.0000",
+        split_type="percentage",
+        participant_ids=[rohan.id, ananya.id, kabir.id],
+        percentages={rohan.id: "40", ananya.id: "30", kabir.id: "30"},
+        category_id=cats["Travel & Fuel"].id,
+        expense_date=today - timedelta(days=20),
+        description="2 nights stay near Madikeri",
+    )
+    create_expense(
+        group=trip,
+        actor=kabir,
+        paid_by_id=kabir.id,
+        title="Kodava dinner & coffee",
+        original_amount_paise=240000,  # ₹2,400
+        currency="INR",
+        exchange_rate="1.0000",
+        split_type="equal",
+        participant_ids=[rohan.id, ananya.id, kabir.id],
+        category_id=cats["Dining & Coffee"].id,
+        expense_date=today - timedelta(days=19),
+        description="Dinner at Coorg Cuisine",
+    )
+
+
+def create_app(config_class=Config):
+    app = Flask(__name__, instance_relative_config=True)
+    app.config.from_object(config_class)
+
+    # Ensure required local directories exist
+    for folder in [
+        app.instance_path,
+        app.config.get("UPLOAD_FOLDER"),
+        app.config.get("PROFILE_PHOTOS_FOLDER"),
+        app.config.get("RECEIPTS_FOLDER"),
+        app.config.get("EXPORTS_REPORTS_FOLDER"),
+        app.config.get("EXPORTS_STATEMENTS_FOLDER"),
+    ]:
+        if folder:
+            os.makedirs(folder, exist_ok=True)
+
+    db.init_app(app)
+    login_manager.init_app(app)
+    csrf.init_app(app)
+
+    from app.routes import register_blueprints
+
+    register_blueprints(app)
+
+    # Template filters & globals
+    from app.utils.currency import format_currency, from_paise, get_currency_symbol
+    from app.services.notification_service import get_unread_count
+
+    @app.template_filter("currency")
+    def currency_filter(paise, currency="INR", show_decimals=False):
+        return format_currency(paise or 0, currency=currency, show_decimals=show_decimals)
+
+    @app.template_filter("major_amount")
+    def major_amount_filter(paise):
+        return f"{from_paise(paise or 0):.2f}"
+
+    @app.template_filter("currency_symbol")
+    def currency_symbol_filter(code):
+        return get_currency_symbol(code)
+
+    @app.context_processor
+    def inject_globals():
+        unread_notifications = 0
+        if current_user.is_authenticated:
+            unread_notifications = get_unread_count(current_user.id)
+        return {
+            "unread_notifications": unread_notifications,
+        }
+
+    # Custom error pages
+    @app.errorhandler(403)
+    def forbidden(error):
+        return render_template("errors/403.html"), 403
+
+    @app.errorhandler(404)
+    def not_found(error):
+        return render_template("errors/404.html"), 404
+
+    @app.errorhandler(500)
+    def server_error(error):
+        db.session.rollback()
+        return render_template("errors/500.html"), 500
+
+    with app.app_context():
+        from app import models as _models  # noqa: F401
+
+        db.create_all()
+        seed_default_categories()
+        if not app.config.get("TESTING", False) and app.config.get("AUTO_SEED_DEMO", True):
+            seed_demo_data()
+
+    return app
