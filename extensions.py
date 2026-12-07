@@ -1,3 +1,4 @@
+"""Shared SQLAlchemy, LoginManager, and CSRFProtect instances."""
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect

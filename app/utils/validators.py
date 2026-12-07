@@ -19,3 +19,11 @@ def save_uploaded_file(file_storage, dest_folder: str, allowed_extensions: set[s
     os.makedirs(dest_folder, exist_ok=True)
     file_storage.save(os.path.join(dest_folder, unique_name))
     return unique_name
+
+
+def safe_int(value, default: int = 0) -> int:
+    """Convert query/form input to int safely, returning default on invalid values."""
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return default

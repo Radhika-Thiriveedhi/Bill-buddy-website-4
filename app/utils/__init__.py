@@ -13,7 +13,7 @@ from app.utils.decorators import (
     require_group_member,
     require_group_organizer,
 )
-from app.utils.validators import allowed_file, save_uploaded_file
+from app.utils.validators import allowed_file, safe_int, save_uploaded_file
 
 __all__ = [
     "CURRENCY_SYMBOLS",
@@ -28,5 +28,6 @@ __all__ = [
     "require_group_member",
     "require_group_organizer",
     "allowed_file",
+    "safe_int",
     "save_uploaded_file",
 ]
