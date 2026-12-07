@@ -20,3 +20,25 @@
     z-index: 1040;
   }
 
+  .bb-sidebar-backdrop.show {
+    display: block;
+  }
+
+  .bb-topbar {
+    padding: 0.75rem 1rem;
+  }
+
+  .bb-content {
+    padding: 1.1rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .bb-split-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .bb-kpi-value {
+    font-size: 1.3rem;
+  }
+}
