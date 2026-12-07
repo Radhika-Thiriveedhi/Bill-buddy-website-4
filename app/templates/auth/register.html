@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% set public_page = true %}
+{% block title %}Create Account — BillBuddy{% endblock %}
+
+{% block public_content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+      <div class="bb-card p-4 p-md-5">
+        <div class="mb-4">
+          <h1 class="h3 mb-1">Create your BillBuddy account</h1>
+          <p class="text-muted small mb-0">Start organizing group bills in under a minute.</p>
+        </div>
+
+        <form method="POST" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="mb-3">
+            {{ form.name.label(class="form-label fw-semibold small") }}
+            {{ form.name(class="form-control", placeholder="e.g. Priya Nair") }}
+            {% for err in form.name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            {{ form.email.label(class="form-label fw-semibold small") }}
+            {{ form.email(class="form-control", placeholder="priya@example.com") }}
+            {% for err in form.email.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
