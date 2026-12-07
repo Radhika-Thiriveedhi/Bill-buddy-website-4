@@ -29,3 +29,6 @@ jobs:
 
       - name: Run automated pytest suite
         run: python -m pytest -v
+
+      - name: Run platform health verification
+        run: python scripts/verify_platform.py
