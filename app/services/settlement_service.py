@@ -15,6 +15,7 @@ def record_settlement(
     settlement_date: date | None = None,
     notes: str | None = None,
 ) -> Settlement:
+    """Validate and record a direct member-to-member settlement payment inside a group."""
     if amount_paise <= 0:
         raise ValueError("Settlement amount must be greater than zero.")
     if int(sender_id) == int(receiver_id):
