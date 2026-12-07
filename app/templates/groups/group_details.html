@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }} — BillBuddy{% endblock %}
+{% block page_heading %}{{ group.name }}{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">{{ group.group_type }} · Base currency {{ group.currency }} · {{ 'Simplified debts ON' if group.simplify_debts else 'Direct debts' }}</p>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('expenses.add_expense', group_id=group.id) }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-plus-lg me-1"></i> Add Expense
+    </a>
+    <a href="{{ url_for('settlements.record_settlement_view', group_id=group.id) }}" class="btn btn-warm-ghost btn-sm">
+      <i class="bi bi-arrow-left-right me-1"></i> Record Settlement
+    </a>
+    <a href="{{ url_for('balances.group_balances', group_id=group.id) }}" class="btn btn-warm-ghost btn-sm">
+      <i class="bi bi-scale me-1"></i> Balances
+    </a>
+    <a href="{{ url_for('members.group_members', group_id=group.id) }}" class="btn btn-warm-ghost btn-sm">
+      <i class="bi bi-people me-1"></i> Members ({{ group.active_members()|length }})
+    </a>
+    <a href="{{ url_for('reports.export_pdf', group_id=group.id) }}" class="btn btn-warm-ghost btn-sm">
+      <i class="bi bi-filetype-pdf me-1"></i> Statement PDF
+    </a>
+  </div>
+  {% if membership.role == 'organizer' %}
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('members.invite_member', group_id=group.id) }}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-person-plus me-1"></i> Add Member
+      </a>
+      <a href="{{ url_for('groups.edit_group', group_id=group.id) }}" class="btn btn-warm-ghost btn-sm">
+        <i class="bi bi-gear me-1"></i> Settings
+      </a>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Group Summary & Budget -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="bb-kpi-card">
+      <div class="bb-kpi-label">Total Group Expenses</div>
+      <div class="bb-kpi-value">{{ ledger.total_expenses_paise|currency(group.currency) }}</div>
+      <div class="bb-kpi-sub">{{ expenses|length }} expense(s) recorded</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="bb-kpi-card">
+      <div class="bb-kpi-label">Total Settled</div>
+      <div class="bb-kpi-value">{{ ledger.total_settlements_paise|currency(group.currency) }}</div>
+      <div class="bb-kpi-sub">{{ settlements|length }} payment(s) logged</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="bb-kpi-card">
+      {% set my_net = ledger.net_balances.get(current_user.id, 0) %}
+      <div class="bb-kpi-label">Your Net Position</div>
+      <div class="bb-kpi-value {{ 'amount-positive' if my_net > 0 else ('amount-negative' if my_net < 0 else '') }}">
+        {{ '+' if my_net > 0 else '' }}{{ my_net|currency(group.currency) }}
+      </div>
+      <div class="bb-kpi-sub">{{ 'Others owe you' if my_net > 0 else ('You owe group' if my_net < 0 else 'Settled') }}</div>
+    </div>
+  </div>
+</div>
+
+{% if group.budget_limit_paise %}
+  <div class="bb-card p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2 small">
+      <strong>Monthly Budget Tracker</strong>
+      <span class="num-tabular">
+        {{ month_spent_paise|currency(group.currency) }} of {{ group.budget_limit_paise|currency(group.currency) }} ({{ budget_pct }}%)
+      </span>
+    </div>
+    <div class="bb-budget-track">
+      <div class="bb-budget-fill {{ 'over-budget' if month_spent_paise > group.budget_limit_paise }}" style="width: {{ budget_pct }}%;"></div>
+    </div>
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="bb-card mb-4">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">Expenses</h2>
+        <a href="{{ url_for('expenses.add_expense', group_id=group.id) }}" class="small fw-semibold">+ Add expense</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-bb mb-0">
+          <thead>
+            <tr>
+              <th>Title</th>
