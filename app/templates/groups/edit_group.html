@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ group.name }} — BillBuddy{% endblock %}
+{% block page_heading %}Group Settings — {{ group.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="bb-card p-4 mb-4">
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+          {{ form.name.label(class="form-label fw-semibold small") }}
+          {{ form.name(class="form-control") }}
+          {% for err in form.name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            {{ form.group_type.label(class="form-label fw-semibold small") }}
+            {{ form.group_type(class="form-select") }}
+          </div>
+          <div class="col-sm-6">
+            {{ form.currency.label(class="form-label fw-semibold small") }}
+            {{ form.currency(class="form-select") }}
+          </div>
+        </div>
+        <div class="mb-3">
+          {{ form.budget_limit.label(class="form-label fw-semibold small") }}
+          {{ form.budget_limit(class="form-control") }}
+        </div>
+        <div class="mb-3">
+          {{ form.description.label(class="form-label fw-semibold small") }}
+          {{ form.description(class="form-control", rows=3) }}
+        </div>
+        <div class="form-check mb-4">
+          {{ form.simplify_debts(class="form-check-input") }}
+          {{ form.simplify_debts.label(class="form-check-label small fw-semibold") }}
+        </div>
+        <div class="d-flex gap-2">
+          {{ form.submit(class="btn btn-primary", value="Save Changes") }}
+          <a href="{{ url_for('groups.group_details', group_id=group.id) }}" class="btn btn-warm-ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+
+    <div class="bb-card p-4 d-flex justify-content-between align-items-center">
+      <div>
+        <h3 class="h6 fw-bold mb-1">{{ 'Restore Group' if group.is_archived else 'Archive Group' }}</h3>
+        <p class="small text-muted mb-0">Archived groups remain readable but are hidden from your active dashboard.</p>
+      </div>
+      <form method="POST" action="{{ url_for('groups.toggle_archive', group_id=group.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-warm-ghost">
+          {{ 'Restore Group' if group.is_archived else 'Archive Group' }}
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
