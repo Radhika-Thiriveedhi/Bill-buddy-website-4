@@ -9,6 +9,7 @@ dashboard_bp = Blueprint("dashboard", __name__)
 @dashboard_bp.route("/dashboard")
 @login_required
 def home():
+    """Render personalized dashboard overview with recent expenses, invites, and charts."""
     overview = get_user_balance_overview(current_user.id)
     group_ids = [c["group"].id for c in overview["group_cards"]]
 
