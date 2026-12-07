@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }} Balances — BillBuddy{% endblock %}
+{% block page_heading %}Balances · {{ group.name }}{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">Member contributions, individual shares, and simplified vs direct settlement plan.</p>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <a href="{{ url_for('groups.group_details', group_id=group.id) }}" class="btn btn-sm btn-warm-ghost"><i class="bi bi-arrow-left me-1"></i> Back to Group</a>
+  <a href="{{ url_for('settlements.record_settlement_view', group_id=group.id) }}" class="btn btn-sm btn-primary">Record Settlement</a>
+</div>
+
+<div class="bb-card mb-4">
+  <div class="bb-card-header">
+    <h2 class="h6 mb-0 fw-bold">Member Ledger Summary</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bb mb-0">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th class="text-end">Total Paid</th>
+          <th class="text-end">Total Share</th>
+          <th class="text-end">Sent</th>
+          <th class="text-end">Received</th>
+          <th class="text-end">Net Balance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in ledger.member_summaries %}
+          <tr>
+            <td class="fw-semibold">{{ row.user.name }}</td>
+            <td class="text-end num-tabular">{{ row.paid_paise|currency(group.currency) }}</td>
+            <td class="text-end num-tabular">{{ row.share_paise|currency(group.currency) }}</td>
+            <td class="text-end num-tabular">{{ row.sent_paise|currency(group.currency) }}</td>
+            <td class="text-end num-tabular">{{ row.received_paise|currency(group.currency) }}</td>
+            <td class="text-end num-tabular {{ 'amount-positive' if row.net_paise > 0 else ('amount-negative' if row.net_paise < 0 else 'amount-neutral') }}">
+              {% if row.net_paise > 0 %}+{{ row.net_paise|currency(group.currency) }}{% elif row.net_paise < 0 %}{{ row.net_paise|currency(group.currency) }}{% else %}Settled{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="bb-card h-100">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">Simplified Settlement Plan</h2>
+        <span class="bb-badge bb-badge-pine">{{ ledger.simplified_transfers|length }} transfer(s)</span>
+      </div>
+      <div class="bb-card-body d-flex flex-column gap-2">
+        {% for tr in ledger.simplified_transfers %}
+          <div class="d-flex justify-content-between align-items-center p-2 rounded-3" style="background: var(--bb-bg);">
+            <div class="small"><strong>{{ tr.from_user.name }}</strong> pays <strong>{{ tr.to_user.name }}</strong></div>
+            <div class="d-flex align-items-center gap-2">
+              <strong class="num-tabular">{{ tr.amount_paise|currency(group.currency) }}</strong>
+              <a href="{{ url_for('settlements.record_settlement_view', group_id=group.id, sender_id=tr.from_user_id, receiver_id=tr.to_user_id, amount=tr.amount_paise|major_amount) }}" class="btn btn-sm btn-primary">Settle</a>
+            </div>
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">No transfers needed — all balances are settled.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="bb-card h-100">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">Direct Pairwise Debts (Before Simplification)</h2>
+        <span class="bb-badge bb-badge-sand">{{ ledger.raw_transfers|length }} transfer(s)</span>
+      </div>
+      <div class="bb-card-body d-flex flex-column gap-2">
+        {% for tr in ledger.raw_transfers %}
+          <div class="d-flex justify-content-between align-items-center p-2 rounded-3" style="background: var(--bb-bg);">
+            <div class="small"><strong>{{ tr.from_user.name }}</strong> <i class="bi bi-arrow-right mx-1"></i> <strong>{{ tr.to_user.name }}</strong></div>
+            <strong class="num-tabular">{{ tr.amount_paise|currency(group.currency) }}</strong>
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">No direct pairwise balances pending.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
