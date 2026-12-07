@@ -24,3 +24,29 @@
 }
 
 .bb-split-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--bb-border);
+  border-radius: 10px;
+  background-color: #FFFFFF;
+}
+
+.bb-split-validation-banner {
+  border-radius: 10px;
+  padding: 0.65rem 0.95rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.bb-split-validation-banner.valid {
+  background-color: var(--bb-primary-soft);
+  color: var(--bb-primary);
+}
+
+.bb-split-validation-banner.invalid {
+  background-color: var(--bb-accent-soft);
+  color: var(--bb-accent-hover);
+}
