@@ -66,3 +66,71 @@ def calculate_percentage_split(total_paise: int, percentages: dict[int, str | fl
     Uses Decimal + deterministic remainder allocation so total share sum equals total_paise.
     """
     if total_paise <= 0:
+        raise ValueError("Expense amount must be greater than zero.")
+    if not percentages:
+        raise ValueError("Provide percentages for at least one member.")
+
+    parsed: dict[int, Decimal] = {}
+    for uid, raw_pct in percentages.items():
+        try:
+            pct = Decimal(str(raw_pct).strip())
+        except (InvalidOperation, ValueError) as exc:
+            raise ValueError("Invalid percentage value.") from exc
+        if pct < 0:
+            raise ValueError("Percentages cannot be negative.")
+        if pct > 0:
+            parsed[int(uid)] = pct
+
+    if not parsed:
+        raise ValueError("At least one member must have a percentage greater than 0%.")
+
+    pct_sum = sum(parsed.values())
+    if (pct_sum - Decimal("100")).copy_abs() > Decimal("0.01"):
+        raise ValueError(f"Percentages must add up to 100% (currently {pct_sum:.2f}%).")
+
+    raw_shares = []
+    allocated = 0
+    for uid, pct in parsed.items():
+        exact = Decimal(total_paise) * pct / Decimal("100")
+        floored = int(exact)
+        frac = exact - Decimal(floored)
+        bps = int((pct * Decimal("100")).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+        raw_shares.append({
+            "user_id": uid,
+            "floored": floored,
+            "frac": frac,
+            "percentage_bps": bps,
+        })
+        allocated += floored
+
+    remainder = total_paise - allocated
+    # Distribute remainder paise to participants with highest fractional parts
+    by_frac = sorted(raw_shares, key=lambda x: x["frac"], reverse=True)
+    for i in range(remainder):
+        by_frac[i % len(by_frac)]["floored"] += 1
+
+    return [
+        {
+            "user_id": item["user_id"],
+            "share_amount_paise": item["floored"],
+            "percentage_bps": item["percentage_bps"],
+        }
+        for item in raw_shares
+    ]
+
+
+def build_splits(
+    split_type: str,
+    total_paise: int,
+    participant_ids: list[int],
+    custom_shares_paise: dict[int, int] | None = None,
+    percentages: dict[int, str | float | Decimal] | None = None,
+) -> list[dict]:
+    st = (split_type or "equal").lower()
+    if st == "equal":
+        return calculate_equal_split(total_paise, participant_ids)
+    if st == "custom":
+        return calculate_custom_split(total_paise, custom_shares_paise or {})
+    if st == "percentage":
+        return calculate_percentage_split(total_paise, percentages or {})
+    raise ValueError(f"Unsupported split type: {split_type}")
