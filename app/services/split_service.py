@@ -126,6 +126,7 @@ def build_splits(
     custom_shares_paise: dict[int, int] | None = None,
     percentages: dict[int, str | float | Decimal] | None = None,
 ) -> list[dict]:
+    """Dispatch split calculation by split_type ('equal', 'custom', or 'percentage')."""
     st = (split_type or "equal").lower()
     if st == "equal":
         return calculate_equal_split(total_paise, participant_ids)
