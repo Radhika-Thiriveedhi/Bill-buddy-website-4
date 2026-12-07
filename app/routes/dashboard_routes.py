@@ -25,3 +25,30 @@ def home():
         recent_expenses = (
             Expense.query.filter(Expense.group_id.in_(group_ids))
             .order_by(Expense.expense_date.desc(), Expense.id.desc())
+            .limit(6)
+            .all()
+        )
+        recent_settlements = (
+            Settlement.query.filter(Settlement.group_id.in_(group_ids))
+            .order_by(Settlement.settlement_date.desc(), Settlement.id.desc())
+            .limit(5)
+            .all()
+        )
+        recent_activity = (
+            ActivityLog.query.filter(ActivityLog.group_id.in_(group_ids))
+            .order_by(ActivityLog.created_at.desc())
+            .limit(8)
+            .all()
+        )
+
+    chart_data = build_reports_data(current_user.id)
+
+    return render_template(
+        "dashboard/dashboard.html",
+        overview=overview,
+        recent_expenses=recent_expenses,
+        recent_settlements=recent_settlements,
+        recent_activity=recent_activity,
+        pending_invites=pending_invites,
+        chart_data=chart_data,
+    )
