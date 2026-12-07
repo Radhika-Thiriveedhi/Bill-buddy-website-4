@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template
+from flask import Blueprint, jsonify, render_template
 from flask_login import current_user, login_required
 from app.models import ActivityLog, Expense, Group, GroupMember, Settlement
 from app.services import build_reports_data, get_user_balance_overview
@@ -52,3 +52,17 @@ def home():
         pending_invites=pending_invites,
         chart_data=chart_data,
     )
+
+
+@dashboard_bp.route("/dashboard/api/summary")
+@login_required
+def api_summary():
+    """Return authenticated member balance overview and group count as JSON."""
+    overview = get_user_balance_overview(current_user.id)
+    return jsonify({
+        "group_count": len(overview["group_cards"]),
+        "total_group_expenses_paise": overview["total_group_expenses_paise"],
+        "owed_to_you_paise": overview["owed_to_you_paise"],
+        "you_owe_paise": overview["you_owe_paise"],
+        "net_balance_paise": overview["net_balance_paise"],
+    })
