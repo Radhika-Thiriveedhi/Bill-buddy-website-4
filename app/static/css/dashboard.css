@@ -70,3 +70,76 @@
   flex-direction: column;
 }
 
+.bb-topbar {
+  background-color: rgba(250, 248, 245, 0.9);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--bb-border);
+  padding: 0.85rem 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.bb-content {
+  padding: 1.75rem;
+  max-width: 1320px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* KPI Metric Cards */
+.bb-kpi-card {
+  background-color: var(--bb-surface);
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius-md);
+  padding: 1.15rem 1.25rem;
+  box-shadow: var(--bb-shadow-sm);
+  height: 100%;
+}
+
+.bb-kpi-label {
+  font-size: 0.8rem;
+  color: var(--bb-ink-muted);
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.bb-kpi-value {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.bb-kpi-sub {
+  font-size: 0.78rem;
+  color: var(--bb-ink-soft);
+  margin-top: 0.35rem;
+}
+
+.bb-timeline-item {
+  position: relative;
+  padding-left: 1.4rem;
+  padding-bottom: 1rem;
+  border-left: 2px solid var(--bb-border);
+}
+
+.bb-timeline-item:last-child {
+  border-left-color: transparent;
+  padding-bottom: 0;
+}
+
+.bb-timeline-dot {
+  position: absolute;
+  left: -6px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--bb-primary);
+}
