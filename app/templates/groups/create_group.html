@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Create Group — BillBuddy{% endblock %}
+{% block page_heading %}Create Expense Group{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">You will automatically become the Group Organizer.</p>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="bb-card p-4">
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+          {{ form.name.label(class="form-label fw-semibold small") }}
+          {{ form.name(class="form-control", placeholder="e.g. Roommates – Bengaluru, Goa Trip") }}
+          {% for err in form.name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            {{ form.group_type.label(class="form-label fw-semibold small") }}
+            {{ form.group_type(class="form-select") }}
+          </div>
+          <div class="col-sm-6">
+            {{ form.currency.label(class="form-label fw-semibold small") }}
+            {{ form.currency(class="form-select") }}
+          </div>
+        </div>
+        <div class="mb-3">
+          {{ form.budget_limit.label(class="form-label fw-semibold small") }}
+          {{ form.budget_limit(class="form-control", placeholder="e.g. 25000.00") }}
+          <div class="form-text">Optional monthly spending cap; members receive an alert if exceeded.</div>
+        </div>
+        <div class="mb-3">
+          {{ form.description.label(class="form-label fw-semibold small") }}
+          {{ form.description(class="form-control", rows=3, placeholder="What expenses will this group track?") }}
+        </div>
+        <div class="form-check mb-4">
+          {{ form.simplify_debts(class="form-check-input") }}
+          {{ form.simplify_debts.label(class="form-check-label small fw-semibold") }}
+          <div class="form-text">Automatically minimize transfers and cancel out circular debts.</div>
+        </div>
+        <div class="d-flex gap-2">
+          {{ form.submit(class="btn btn-primary", value="Create Group") }}
+          <a href="{{ url_for('groups.my_groups') }}" class="btn btn-warm-ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
