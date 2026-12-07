@@ -20,3 +20,26 @@ document.addEventListener("DOMContentLoaded", () => {
           borderWidth: 1,
           borderRadius: 8,
           maxBarThickness: 42,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: "#5C574F" },
+        },
+        y: {
+          beginAtZero: true,
+          grid: { color: "#EDE8DE" },
+          ticks: { color: "#5C574F" },
+        },
+      },
+    },
+  });
+});
