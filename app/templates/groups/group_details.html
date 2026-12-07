@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }} — BillBuddy{% endblock %}
+{% block page_heading %}{{ group.name }}{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">{{ group.group_type }} · Base currency {{ group.currency }} · {{ 'Simplified debts ON' if group.simplify_debts else 'Direct debts' }}</p>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('expenses.add_expense', group_id=group.id) }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-plus-lg me-1"></i> Add Expense
+    </a>
+    <a href="{{ url_for('settlements.record_settlement_view', group_id=group.id) }}" class="btn btn-warm-ghost btn-sm">
+      <i class="bi bi-arrow-left-right me-1"></i> Record Settlement
+    </a>
+    <a href="{{ url_for('balances.group_balances', group_id=group.id) }}" class="btn btn-warm-ghost btn-sm">
+      <i class="bi bi-scale me-1"></i> Balances
+    </a>
+    <a href="{{ url_for('members.group_members', group_id=group.id) }}" class="btn btn-warm-ghost btn-sm">
+      <i class="bi bi-people me-1"></i> Members ({{ group.active_members()|length }})
+    </a>
+    <a href="{{ url_for('reports.export_pdf', group_id=group.id) }}" class="btn btn-warm-ghost btn-sm">
+      <i class="bi bi-filetype-pdf me-1"></i> Statement PDF
+    </a>
+  </div>
+  {% if membership.role == 'organizer' %}
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('members.invite_member', group_id=group.id) }}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-person-plus me-1"></i> Add Member
+      </a>
+      <a href="{{ url_for('groups.edit_group', group_id=group.id) }}" class="btn btn-warm-ghost btn-sm">
+        <i class="bi bi-gear me-1"></i> Settings
+      </a>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Group Summary & Budget -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="bb-kpi-card">
+      <div class="bb-kpi-label">Total Group Expenses</div>
+      <div class="bb-kpi-value">{{ ledger.total_expenses_paise|currency(group.currency) }}</div>
+      <div class="bb-kpi-sub">{{ expenses|length }} expense(s) recorded</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="bb-kpi-card">
+      <div class="bb-kpi-label">Total Settled</div>
+      <div class="bb-kpi-value">{{ ledger.total_settlements_paise|currency(group.currency) }}</div>
+      <div class="bb-kpi-sub">{{ settlements|length }} payment(s) logged</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="bb-kpi-card">
+      {% set my_net = ledger.net_balances.get(current_user.id, 0) %}
+      <div class="bb-kpi-label">Your Net Position</div>
+      <div class="bb-kpi-value {{ 'amount-positive' if my_net > 0 else ('amount-negative' if my_net < 0 else '') }}">
+        {{ '+' if my_net > 0 else '' }}{{ my_net|currency(group.currency) }}
+      </div>
+      <div class="bb-kpi-sub">{{ 'Others owe you' if my_net > 0 else ('You owe group' if my_net < 0 else 'Settled') }}</div>
+    </div>
+  </div>
+</div>
+
+{% if group.budget_limit_paise %}
+  <div class="bb-card p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2 small">
+      <strong>Monthly Budget Tracker</strong>
+      <span class="num-tabular">
+        {{ month_spent_paise|currency(group.currency) }} of {{ group.budget_limit_paise|currency(group.currency) }} ({{ budget_pct }}%)
+      </span>
+    </div>
+    <div class="bb-budget-track">
+      <div class="bb-budget-fill {{ 'over-budget' if month_spent_paise > group.budget_limit_paise }}" style="width: {{ budget_pct }}%;"></div>
+    </div>
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="bb-card mb-4">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">Expenses</h2>
+        <a href="{{ url_for('expenses.add_expense', group_id=group.id) }}" class="small fw-semibold">+ Add expense</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-bb mb-0">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Paid By</th>
+              <th>Split</th>
+              <th class="text-end">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for exp in expenses %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('expenses.expense_details', expense_id=exp.id) }}" class="fw-semibold text-dark">{{ exp.title }}</a>
+                  <div class="small text-muted">
+                    {{ exp.expense_date.strftime('%d %b %Y') }}
+                    {% if exp.is_recurring %}<span class="bb-badge bb-badge-amber ms-1">{{ exp.recurrence_interval|title }}</span>{% endif %}
+                  </div>
+                </td>
+                <td class="small">{{ exp.category.name if exp.category else 'General' }}</td>
+                <td class="small">{{ exp.payer.name }}</td>
+                <td><span class="bb-badge bb-badge-sand">{{ exp.split_type|title }}</span></td>
+                <td class="text-end fw-bold num-tabular">{{ exp.amount_paise|currency(group.currency) }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No expenses yet in this group.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if membership.role == 'organizer' %}
+      <div class="bb-card p-3">
+        <h3 class="h6 fw-bold mb-2">Add Custom Group Category</h3>
+        <form method="POST" action="{{ url_for('groups.add_category', group_id=group.id) }}" class="row g-2 align-items-center">
+          {{ category_form.hidden_tag() }}
+          <div class="col-sm-6">
+            {{ category_form.name(class="form-control form-control-sm", placeholder="e.g. Maid & Cleaning, Parking") }}
+          </div>
+          <div class="col-sm-4">
+            {{ category_form.icon(class="form-select form-select-sm") }}
+          </div>
+          <div class="col-sm-2">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Add</button>
+          </div>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <!-- Who owes whom -->
+    <div class="bb-card mb-4">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">{{ 'Simplified Settlements' if group.simplify_debts else 'Outstanding Transfers' }}</h2>
+        <a href="{{ url_for('balances.group_balances', group_id=group.id) }}" class="small">Details</a>
+      </div>
+      <div class="bb-card-body d-flex flex-column gap-2">
+        {% for tr in ledger.active_transfers %}
+          <div class="p-2 rounded-3 d-flex justify-content-between align-items-center" style="background: var(--bb-bg);">
+            <div class="small">
+              <strong>{{ tr.from_user.name }}</strong> <i class="bi bi-arrow-right mx-1"></i> <strong>{{ tr.to_user.name }}</strong>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="fw-bold num-tabular text-dark">{{ tr.amount_paise|currency(group.currency) }}</span>
+              <a href="{{ url_for('settlements.record_settlement_view', group_id=group.id, sender_id=tr.from_user_id, receiver_id=tr.to_user_id, amount=tr.amount_paise|major_amount) }}" class="btn btn-sm btn-warm-ghost">Settle</a>
+            </div>
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">Everyone in {{ group.name }} is settled up.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Group Timeline -->
+    <div class="bb-card">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">Group Activity Timeline</h2>
+      </div>
+      <div class="bb-card-body">
+        {% for item in timeline %}
+          <div class="bb-timeline-item">
+            <span class="bb-timeline-dot"></span>
+            <div class="small fw-semibold">{{ item.user.name }} · {{ item.action }}</div>
+            {% if item.details %}<div class="small text-muted">{{ item.details }}</div>{% endif %}
+            <div class="text-muted" style="font-size: 0.72rem;">{{ item.created_at.strftime('%d %b, %I:%M %p') }}</div>
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No activity yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
