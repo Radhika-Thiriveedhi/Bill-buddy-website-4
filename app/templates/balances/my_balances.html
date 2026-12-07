@@ -23,3 +23,28 @@
             <td>
               <div class="d-flex align-items-center gap-2">
                 <span class="bb-avatar">{{ item.user.initials }}</span>
+                <div>
+                  <div class="fw-semibold">{{ item.user.name }}</div>
+                  <div class="small text-muted">{{ item.user.email }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              {% if item.net_paise > 0 %}
+                <span class="bb-badge bb-badge-pine">Owes you</span>
+              {% else %}
+                <span class="bb-badge bb-badge-terracotta">You owe</span>
+              {% endif %}
+            </td>
+            <td class="text-end num-tabular {{ 'amount-positive' if item.net_paise > 0 else 'amount-negative' }}">
+              {{ item.net_paise|abs|currency(current_user.default_currency) }}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="3" class="text-center text-muted py-4">You are completely settled up with everyone!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
