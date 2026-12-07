@@ -59,3 +59,12 @@ def test_admin_user_toggle_and_self_guard(client, users):
     res_bob = client.post(f"/admin/users/{users['bob'].id}/toggle", follow_redirects=True)
     assert res_bob.status_code == 200
     assert users["bob"].is_active is False
+
+
+def test_admin_role_change_and_invalid_role_guard(client, users):
+    login_as(client, "admin@test.com", "Admin@123")
+    res_self = client.post(f"/admin/users/{users['admin'].id}/role", data={"role": "member"}, follow_redirects=True)
+    assert b"cannot change your own" in res_self.data
+
+    res_bad = client.post(f"/admin/users/{users['charlie'].id}/role", data={"role": "superuser"}, follow_redirects=True)
+    assert b"Invalid role" in res_bad.data
