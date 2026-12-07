@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Category Report — BillBuddy{% endblock %}
+{% block page_heading %}Category Spending Breakdown{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <a href="{{ url_for('reports.reports') }}" class="btn btn-sm btn-warm-ghost"><i class="bi bi-arrow-left me-1"></i> Back to Reports</a>
+  <a href="{{ url_for('reports.export_csv', group_id=selected_group_id, year=selected_year) }}" class="btn btn-sm btn-primary">Export CSV</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="bb-card h-100">
+      <div class="bb-card-header"><h2 class="h6 mb-0 fw-bold">Distribution</h2></div>
+      <div class="bb-card-body">
+        <div class="bb-chart-box">
+          <canvas id="categorySpendingChart" data-labels='{{ data.category_labels|tojson }}' data-values='{{ data.category_totals|tojson }}'></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="bb-card h-100">
+      <div class="bb-card-header"><h2 class="h6 mb-0 fw-bold">Categories</h2></div>
+      <div class="bb-card-body d-flex flex-column gap-3">
+        {% set cur = data.selected_group.currency if data.selected_group else current_user.default_currency %}
+        {% for row in data.category_rows %}
+          <div>
+            <div class="d-flex justify-content-between small mb-1">
+              <strong>{{ row.name }} <span class="text-muted fw-normal">({{ row.count }} bills)</span></strong>
+              <span class="num-tabular fw-bold">{{ row.amount_paise|currency(cur) }} ({{ row.pct }}%)</span>
+            </div>
+            <div class="bb-cat-bar-track">
+              <div class="bb-cat-bar-fill" style="width: {{ row.pct }}%;"></div>
+            </div>
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No category spending data yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}
