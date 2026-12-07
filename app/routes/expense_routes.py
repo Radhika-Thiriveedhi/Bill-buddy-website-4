@@ -368,3 +368,23 @@ def api_group_members(group_id):
         "members": [{"id": u.id, "name": u.name, "email": u.email} for u in members],
         "categories": [{"id": c.id, "name": c.name} for c in cats],
     })
+
+
+@expense_bp.route("/api/summary")
+@login_required
+def api_expenses_summary():
+    """Return JSON aggregate of expense count and total base-currency amount across accessible groups."""
+    group_id = request.args.get("group_id", type=int)
+    if group_id:
+        require_group_member(group_id)
+        target_ids = [group_id]
+    else:
+        target_ids = [g.id for g in _get_user_groups(current_user.id)]
+
+    expenses = Expense.query.filter(Expense.group_id.in_(target_ids)).all() if target_ids else []
+    total_paise = sum(exp.amount_paise for exp in expenses)
+    return jsonify({
+        "group_id": group_id,
+        "expense_count": len(expenses),
+        "total_amount_paise": total_paise,
+    })

@@ -63,3 +63,42 @@ def test_create_edit_and_delete_expense(client, users):
     res_del = client.post(f"/expenses/{exp.id}/delete", follow_redirects=True)
     assert res_del.status_code == 200
     assert Expense.query.filter_by(id=exp.id).first() is None
+
+
+def test_expenses_api_summary_and_group_members_endpoint(client, users):
+    grp = Group(name="Sprint Coffee", group_type="Office Team", currency="INR", created_by=users["alice"].id)
+    db.session.add(grp)
+    db.session.flush()
+    db.session.add_all([
+        GroupMember(group_id=grp.id, user_id=users["alice"].id, role="organizer", status="active"),
+        GroupMember(group_id=grp.id, user_id=users["bob"].id, role="member", status="active"),
+    ])
+    db.session.add(
+        Expense(
+            group_id=grp.id,
+            paid_by=users["alice"].id,
+            created_by=users["alice"].id,
+            title="Pour Over Beans",
+            amount_paise=85000,
+            original_amount_paise=85000,
+            currency="INR",
+            exchange_rate="1.0000",
+            split_type="equal",
+            expense_date=date.today(),
+        )
+    )
+    db.session.commit()
+
+    login_as(client, "alice@test.com")
+    res = client.get(f"/expenses/api/summary?group_id={grp.id}")
+    assert res.status_code == 200
+    assert res.get_json()["expense_count"] == 1
+    assert res.get_json()["total_amount_paise"] == 85000
+
+    gm_api = client.get(f"/expenses/api/group/{grp.id}/members")
+    assert gm_api.status_code == 200
+    assert len(gm_api.get_json()["members"]) == 2
+
+    client.get("/logout", follow_redirects=True)
+    login_as(client, "charlie@test.com")
+    assert client.get(f"/expenses/api/summary?group_id={grp.id}").status_code == 403
