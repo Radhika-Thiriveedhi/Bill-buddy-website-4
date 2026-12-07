@@ -65,3 +65,70 @@
           <label class="form-label fw-semibold small">Split Method</label>
           {{ form.split_type(class="d-none", id="splitTypeSelect") }}
           <div class="bb-split-tabs mb-3">
+            <div class="bb-split-tab active" data-split-tab="equal"><i class="bi bi-pie-chart me-1"></i> Equal Split</div>
+            <div class="bb-split-tab" data-split-tab="custom"><i class="bi bi-123 me-1"></i> Custom Amounts</div>
+            <div class="bb-split-tab" data-split-tab="percentage"><i class="bi bi-percent me-1"></i> Percentage Split</div>
+          </div>
+
+          <div id="splitValidationBanner" class="bb-split-validation-banner valid mb-3">
+            Select members and enter an amount to preview each share.
+          </div>
+
+          <div id="splitParticipantsContainer" class="d-flex flex-column gap-2">
+            {% for m in members %}
+              <div class="bb-split-row">
+                <div class="d-flex align-items-center gap-2">
+                  <input class="form-check-input participant-check" type="checkbox" name="participants" value="{{ m.id }}" id="part_{{ m.id }}" checked>
+                  <label class="form-check-label fw-semibold" for="part_{{ m.id }}">{{ m.name }}</label>
+                </div>
+                <div class="split-equal-col text-end num-tabular">
+                  <span class="small text-muted">Share: </span>
+                  <strong class="equal-share-preview" data-uid="{{ m.id }}">0.00</strong>
+                </div>
+                <div class="split-custom-col d-none" style="width: 150px;">
+                  <input type="number" step="0.01" min="0" class="form-control form-control-sm custom-share-input num-tabular" name="custom_amount_{{ m.id }}" placeholder="0.00">
+                </div>
+                <div class="split-pct-col d-none d-flex align-items-center gap-2">
+                  <input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm pct-share-input num-tabular" style="width: 90px;" data-uid="{{ m.id }}" name="percentage_{{ m.id }}" placeholder="0">
+                  <span class="small text-muted">% (<span class="pct-amount-preview num-tabular" data-uid="{{ m.id }}">0.00</span>)</span>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          {{ form.description.label(class="form-label fw-semibold small") }}
+          {{ form.description(class="form-control", rows=2, placeholder="Optional details, bill number, or notes") }}
+        </div>
+
+        <div class="row g-3 mb-4 align-items-center">
+          <div class="col-md-6">
+            {{ form.receipt.label(class="form-label fw-semibold small") }}
+            {{ form.receipt(class="form-control form-control-sm") }}
+          </div>
+          <div class="col-md-6">
+            <div class="form-check mt-3">
+              {{ form.is_recurring(class="form-check-input", id="isRecurringCheck") }}
+              {{ form.is_recurring.label(class="form-check-label small fw-semibold") }}
+            </div>
+            <div id="recurringIntervalWrap" class="mt-2 d-none">
+              {{ form.recurrence_interval(class="form-select form-select-sm") }}
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex gap-2">
+          {{ form.submit(class="btn btn-primary px-4") }}
+          <a href="{{ url_for('groups.group_details', group_id=selected_group.id) }}" class="btn btn-warm-ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>window.BILLBUDDY_DEFAULT_RATES = {{ default_rates|tojson }};</script>
+<script src="{{ url_for('static', filename='js/expense.js') }}"></script>
+{% endblock %}
