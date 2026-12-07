@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ expense.title }} — BillBuddy{% endblock %}
+{% block page_heading %}Edit Expense{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">Group: {{ group.name }} ({{ group.currency }})</p>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="bb-card p-4">
+      <form method="POST" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() }}
+        <span id="groupBaseCurrency" data-currency="{{ group.currency }}" class="d-none">{{ group.currency }}</span>
+        <div class="d-none">{{ form.group_id(value=group.id) }}</div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            {{ form.title.label(class="form-label fw-semibold small") }}
+            {{ form.title(class="form-control") }}
+            {% for err in form.title.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="col-md-3">
+            {{ form.amount.label(class="form-label fw-semibold small") }}
+            {{ form.amount(class="form-control num-tabular", id="expenseAmountInput", step="0.01") }}
+          </div>
+          <div class="col-md-3">
+            {{ form.currency.label(class="form-label fw-semibold small") }}
+            {{ form.currency(class="form-select", id="currencySelect") }}
+          </div>
+        </div>
+
+        <div id="exchangeRateWrap" class="row g-3 mb-3 {{ 'd-none' if form.currency.data == group.currency }}">
+          <div class="col-md-6">
+            {{ form.exchange_rate.label(class="form-label fw-semibold small") }}
+            {{ form.exchange_rate(class="form-control num-tabular", id="exchangeRateInput", step="0.0001") }}
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            {{ form.paid_by.label(class="form-label fw-semibold small") }}
+            {{ form.paid_by(class="form-select") }}
+          </div>
+          <div class="col-md-4">
+            {{ form.category_id.label(class="form-label fw-semibold small") }}
+            {{ form.category_id(class="form-select") }}
+          </div>
+          <div class="col-md-4">
+            {{ form.expense_date.label(class="form-label fw-semibold small") }}
+            {{ form.expense_date(class="form-control") }}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Split Method</label>
+          {{ form.split_type(class="d-none", id="splitTypeSelect") }}
+          <div class="bb-split-tabs mb-3">
+            <div class="bb-split-tab" data-split-tab="equal">Equal Split</div>
+            <div class="bb-split-tab" data-split-tab="custom">Custom Amounts</div>
+            <div class="bb-split-tab" data-split-tab="percentage">Percentage Split</div>
