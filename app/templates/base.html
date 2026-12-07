@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}BillBuddy — Shared Expenses Made Clear{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/groups.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/expenses.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  {% if current_user.is_authenticated and not public_page|default(false) %}
+    <div class="bb-shell">
+      <div id="sidebarBackdrop" class="bb-sidebar-backdrop"></div>
+      <aside id="appSidebar" class="bb-sidebar">
+        <a href="{{ url_for('dashboard.home') }}" class="bb-brand px-2">
+          <img src="{{ url_for('static', filename='images/logo.png') }}" alt="BillBuddy">
+          <span>BillBuddy</span>
+        </a>
+
+        <nav class="bb-sidebar-nav">
+          <div class="bb-nav-section-label">Workspace</div>
+          <a href="{{ url_for('dashboard.home') }}" class="bb-nav-link {{ 'active' if request.blueprint == 'dashboard' }}">
+            <span class="bb-nav-link-inner"><i class="bi bi-grid-1x2"></i> Dashboard</span>
+          </a>
+          <a href="{{ url_for('groups.my_groups') }}" class="bb-nav-link {{ 'active' if request.blueprint in ['groups', 'members'] }}">
+            <span class="bb-nav-link-inner"><i class="bi bi-people"></i> My Groups</span>
+          </a>
+          <a href="{{ url_for('expenses.list_expenses') }}" class="bb-nav-link {{ 'active' if request.blueprint == 'expenses' and request.endpoint != 'expenses.split_calculator' }}">
+            <span class="bb-nav-link-inner"><i class="bi bi-receipt"></i> Expenses</span>
+          </a>
+          <a href="{{ url_for('expenses.split_calculator') }}" class="bb-nav-link {{ 'active' if request.endpoint == 'expenses.split_calculator' }}">
+            <span class="bb-nav-link-inner"><i class="bi bi-calculator"></i> Split Calculator</span>
+          </a>
+          <a href="{{ url_for('balances.balances') }}" class="bb-nav-link {{ 'active' if request.blueprint == 'balances' }}">
+            <span class="bb-nav-link-inner"><i class="bi bi-scale"></i> Balances</span>
+          </a>
+          <a href="{{ url_for('settlements.list_settlements') }}" class="bb-nav-link {{ 'active' if request.blueprint == 'settlements' }}">
+            <span class="bb-nav-link-inner"><i class="bi bi-arrow-left-right"></i> Settlements</span>
+          </a>
+          <a href="{{ url_for('reports.reports') }}" class="bb-nav-link {{ 'active' if request.blueprint == 'reports' }}">
+            <span class="bb-nav-link-inner"><i class="bi bi-bar-chart-line"></i> Reports</span>
+          </a>
+
+          <div class="bb-nav-section-label">Account</div>
+          <a href="{{ url_for('notifications.list_notifications') }}" class="bb-nav-link {{ 'active' if request.blueprint == 'notifications' }}">
+            <span class="bb-nav-link-inner"><i class="bi bi-bell"></i> Notifications</span>
+            {% if unread_notifications > 0 %}
+              <span class="badge rounded-pill bg-accent-soft">{{ unread_notifications }}</span>
+            {% endif %}
+          </a>
+          <a href="{{ url_for('auth.profile') }}" class="bb-nav-link {{ 'active' if request.endpoint == 'auth.profile' }}">
+            <span class="bb-nav-link-inner"><i class="bi bi-person"></i> My Profile</span>
+          </a>
+          <a href="{{ url_for('auth.edit_profile') }}" class="bb-nav-link {{ 'active' if request.endpoint == 'auth.edit_profile' }}">
+            <span class="bb-nav-link-inner"><i class="bi bi-sliders"></i> Settings</span>
+          </a>
+
+          {% if current_user.is_admin %}
+            <div class="bb-nav-section-label">Administration</div>
+            <a href="{{ url_for('admin.dashboard') }}" class="bb-nav-link {{ 'active' if request.blueprint == 'admin' }}">
+              <span class="bb-nav-link-inner"><i class="bi bi-shield-check"></i> Admin Dashboard</span>
+            </a>
+          {% endif %}
+        </nav>
+
+        <div class="mt-auto pt-3 border-top" style="border-color: var(--bb-border) !important;">
+          <div class="d-flex align-items-center gap-2 px-2 mb-2">
+            {% if current_user.avatar_filename %}
+              <img src="{{ url_for('auth.uploaded_avatar', filename=current_user.avatar_filename) }}" class="bb-avatar" alt="{{ current_user.name }}">
+            {% else %}
+              <span class="bb-avatar">{{ current_user.initials }}</span>
+            {% endif %}
+            <div class="min-w-0">
+              <div class="fw-semibold small text-truncate">{{ current_user.name }}</div>
+              <div class="text-muted" style="font-size: 0.74rem;">{{ current_user.role|title }}</div>
+            </div>
+          </div>
+          <a href="{{ url_for('auth.logout') }}" class="btn btn-warm-ghost btn-sm w-100">
+            <i class="bi bi-box-arrow-right me-1"></i> Sign Out
+          </a>
+        </div>
+      </aside>
+
+      <div class="bb-main-area">
+        <header class="bb-topbar">
+          <div class="d-flex align-items-center gap-2">
+            <button id="sidebarToggleBtn" class="btn btn-warm-ghost btn-sm d-lg-none" type="button" aria-label="Menu">
+              <i class="bi bi-list fs-5"></i>
+            </button>
+            <div>
+              <h1 class="h5 mb-0 fw-bold">{% block page_heading %}Dashboard{% endblock %}</h1>
+              {% block page_subheading %}{% endblock %}
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <a href="{{ url_for('expenses.add_expense') }}" class="btn btn-primary btn-sm">
+              <i class="bi bi-plus-lg me-1"></i> Add Expense
+            </a>
+            <a href="{{ url_for('settlements.record_settlement_view') }}" class="btn btn-warm-ghost btn-sm d-none d-sm-inline-flex">
+              <i class="bi bi-check2-circle me-1"></i> Settle Up
+            </a>
+            <a href="{{ url_for('notifications.list_notifications') }}" class="btn btn-warm-ghost btn-sm position-relative" title="Notifications">
+              <i class="bi bi-bell"></i>
+              {% if unread_notifications > 0 %}
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill" style="background: var(--bb-accent); font-size: 0.65rem;">
+                  {{ unread_notifications }}
+                </span>
+              {% endif %}
+            </a>
+          </div>
+        </header>
+
+        <main class="bb-content">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              {% for cat, msg in messages %}
+                <div class="alert alert-{{ cat }} alert-dismissible fade show mb-3" role="alert">
+                  {{ msg }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+    </div>
+  {% else %}
+    <nav class="navbar navbar-expand-lg bb-public-nav sticky-top">
+      <div class="container py-1">
+        <a class="bb-brand" href="{{ url_for('auth.index') }}">
+          <img src="{{ url_for('static', filename='images/logo.png') }}" alt="BillBuddy">
+          <span>BillBuddy</span>
+        </a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#pubNav">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="pubNav">
+          <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+            <li class="nav-item"><a class="nav-link fw-medium" href="{{ url_for('auth.index') }}">Home</a></li>
+            <li class="nav-item"><a class="nav-link fw-medium" href="{{ url_for('auth.about') }}">How It Works</a></li>
+            {% if current_user.is_authenticated %}
+              <li class="nav-item"><a class="btn btn-primary btn-sm ms-lg-2" href="{{ url_for('dashboard.home') }}">Open Workspace</a></li>
+            {% else %}
+              <li class="nav-item"><a class="nav-link fw-semibold" href="{{ url_for('auth.login') }}">Sign In</a></li>
+              <li class="nav-item"><a class="btn btn-primary btn-sm ms-lg-2" href="{{ url_for('auth.register') }}">Get Started Free</a></li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <main>
+      <div class="container mt-3">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for cat, msg in messages %}
+              <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+                {{ msg }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+      </div>
+      {% block public_content %}{% endblock %}
+    </main>
+
+    <footer class="border-top mt-5 py-4" style="border-color: var(--bb-border) !important; background: var(--bb-bg-muted);">
+      <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
+        <div><strong style="color: var(--bb-ink);">BillBuddy</strong> — Transparent shared money management for groups.</div>
+        <div>Built with integer-paisa precision · <a href="{{ url_for('auth.about') }}">About & Roles</a></div>
+      </div>
+    </footer>
+  {% endif %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>
