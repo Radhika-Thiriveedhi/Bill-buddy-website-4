@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% set public_page = true %}
+{% block title %}BillBuddy — Shared Expenses Without the Awkward Math{% endblock %}
+
+{% block public_content %}
+<section class="bb-hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="bb-hero-pill">
+          <i class="bi bi-check2-circle"></i> Built for roommates, trips, teams &amp; families
+        </span>
+        <h1 class="bb-hero-title">Shared money made clear, fair, and calm.</h1>
+        <p class="lead text-muted mb-4" style="font-size: 1.08rem;">
+          Track house rent, split trip bills equally or by exact percentages, simplify circular debts automatically, and export clean PDF statements — down to the last paisa.
+        </p>
+        <div class="d-flex flex-wrap gap-3 mb-4">
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary px-4 py-2">
+            Start a Group <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-warm-ghost px-4 py-2">
+            Sign In to Demo
+          </a>
+        </div>
+        <div class="d-flex flex-wrap gap-4 pt-2 small text-muted">
+          <div><strong class="text-dark num-tabular">{{ stats.groups }}</strong> active groups</div>
+          <div><strong class="text-dark num-tabular">{{ stats.expenses }}</strong> tracked bills</div>
+          <div><strong class="text-dark num-tabular">{{ stats.settlements }}</strong> settlements logged</div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="bb-card p-2">
+          <img src="{{ url_for('static', filename='images/hero-image.png') }}" alt="BillBuddy ledger preview" class="img-fluid rounded-3">
+        </div>
+      </div>
