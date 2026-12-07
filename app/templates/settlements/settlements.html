@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Settlements — BillBuddy{% endblock %}
+{% block page_heading %}Settlements{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">Confirm payments made via UPI, bank transfer, or cash outside BillBuddy.</p>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <form method="GET" class="d-flex gap-2 align-items-center">
+    <select name="group_id" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All active groups</option>
+      {% for g in groups %}
+        <option value="{{ g.id }}" {{ 'selected' if filter_group_id == g.id }}>{{ g.name }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  <a href="{{ url_for('settlements.record_settlement_view', group_id=filter_group_id) }}" class="btn btn-sm btn-primary">
+    <i class="bi bi-check2-circle me-1"></i> Record Settlement
+  </a>
+</div>
+
+{% if suggested %}
+  <div class="bb-card mb-4">
+    <div class="bb-card-header">
+      <h2 class="h6 mb-0 fw-bold">Suggested Settlements</h2>
+      <span class="bb-badge bb-badge-pine">{{ suggested|length }} pending</span>
+    </div>
+    <div class="bb-card-body d-flex flex-column gap-2">
+      {% for item in suggested %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 rounded-3" style="background: var(--bb-bg);">
+          <div class="small">
+            <strong>{{ item.from_user.name }}</strong> <i class="bi bi-arrow-right mx-1"></i> <strong>{{ item.to_user.name }}</strong>
+            <span class="bb-badge bb-badge-sand ms-2">{{ item.group.name }}</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <strong class="num-tabular">{{ item.amount_paise|currency(item.group.currency) }}</strong>
+            <a href="{{ url_for('settlements.record_settlement_view', group_id=item.group.id, sender_id=item.from_user_id, receiver_id=item.to_user_id, amount=item.amount_paise|major_amount) }}" class="btn btn-sm btn-primary">Confirm Payment</a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+<div class="bb-card">
+  <div class="bb-card-header">
+    <h2 class="h6 mb-0 fw-bold">Settlement History</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bb mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Group</th>
+          <th>From <i class="bi bi-arrow-right"></i> To</th>
+          <th>Method</th>
+          <th class="text-end">Amount</th>
+          <th class="text-end">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for st in settlements %}
+          <tr>
+            <td class="small text-muted">{{ st.settlement_date.strftime('%d %b %Y') }}</td>
+            <td><span class="bb-badge bb-badge-sand">{{ st.group.name }}</span></td>
+            <td class="small"><strong>{{ st.sender.name }}</strong> <i class="bi bi-arrow-right mx-1"></i> <strong>{{ st.receiver.name }}</strong></td>
+            <td><span class="bb-badge bb-badge-pine">{{ st.method_label }}</span></td>
+            <td class="text-end fw-bold num-tabular">{{ st.amount_paise|currency(st.group.currency) }}</td>
+            <td class="text-end"><a href="{{ url_for('settlements.settlement_details', settlement_id=st.id) }}" class="btn btn-sm btn-warm-ghost">View</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No settlements recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
