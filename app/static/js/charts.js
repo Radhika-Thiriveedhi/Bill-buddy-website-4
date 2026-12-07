@@ -51,3 +51,56 @@ document.addEventListener("DOMContentLoaded", () => {
     new Chart(categoryEl, {
       type: "doughnut",
       data: {
+        labels,
+        datasets: [
+          {
+            data: values,
+            backgroundColor: WARM_PALETTE,
+            borderColor: "#FFFFFF",
+            borderWidth: 2,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: "bottom", labels: { boxWidth: 12, padding: 14 } },
+        },
+        cutout: "62%",
+      },
+    });
+  }
+
+  const groupEl = document.getElementById("groupSpendingChart");
+  if (groupEl) {
+    const labels = JSON.parse(groupEl.dataset.labels || "[]");
+    const values = JSON.parse(groupEl.dataset.values || "[]");
+    new Chart(groupEl, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [
+          {
+            label: "Group Spending",
+            data: values,
+            backgroundColor: "rgba(201, 100, 59, 0.85)",
+            borderColor: "#C9643B",
+            borderWidth: 1,
+            borderRadius: 8,
+          },
+        ],
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { beginAtZero: true, grid: { color: "#EDE8DE" } },
+          y: { grid: { display: false } },
+        },
+      },
+    });
+  }
+});
