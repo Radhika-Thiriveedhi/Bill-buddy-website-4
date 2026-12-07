@@ -11,3 +11,17 @@ document.addEventListener("DOMContentLoaded", () => {
     toggleBtn.addEventListener("click", () => {
       sidebar.classList.toggle("open");
       backdrop.classList.toggle("show");
+    });
+    backdrop.addEventListener("click", closeSidebar);
+  }
+
+  // Confirmation helper for destructive forms
+  document.querySelectorAll("[data-confirm]").forEach((el) => {
+    el.addEventListener("submit", (e) => {
+      const msg = el.getAttribute("data-confirm");
+      if (msg && !window.confirm(msg)) {
+        e.preventDefault();
+      }
+    });
+  });
+});
