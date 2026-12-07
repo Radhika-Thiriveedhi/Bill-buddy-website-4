@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Balances — BillBuddy{% endblock %}
+{% block page_heading %}Balances Overview{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">See who owes whom across every active group.</p>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('balances.balances') }}" class="btn btn-sm btn-primary">All Group Balances</a>
+    <a href="{{ url_for('balances.my_balances') }}" class="btn btn-sm btn-warm-ghost">My Net Breakdown</a>
+  </div>
+  <input type="search" id="balanceSearchInput" class="form-control form-control-sm" style="max-width: 260px;" placeholder="Filter by person or group...">
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="bb-kpi-card" style="background: var(--bb-primary-soft);">
+      <div class="bb-kpi-label" style="color: var(--bb-primary);">Total Owed to You</div>
+      <div class="bb-kpi-value amount-positive">{{ overview.owed_to_you_paise|currency(current_user.default_currency) }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="bb-kpi-card" style="background: var(--bb-accent-soft);">
+      <div class="bb-kpi-label" style="color: var(--bb-accent-hover);">Total You Owe</div>
+      <div class="bb-kpi-value amount-negative">{{ overview.you_owe_paise|currency(current_user.default_currency) }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="bb-kpi-card">
+      <div class="bb-kpi-label">Overall Net Balance</div>
+      <div class="bb-kpi-value {{ 'amount-positive' if overview.net_balance_paise > 0 else ('amount-negative' if overview.net_balance_paise < 0 else '') }}">
+        {{ '+' if overview.net_balance_paise > 0 else '' }}{{ overview.net_balance_paise|currency(current_user.default_currency) }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  {% for gc in overview.group_cards %}
+    <div class="col-lg-6" data-balance-row>
+      <div class="bb-card h-100">
+        <div class="bb-card-header">
+          <div>
+            <a href="{{ url_for('balances.group_balances', group_id=gc.group.id) }}" class="fw-bold text-dark">{{ gc.group.name }}</a>
+            <div class="small text-muted">{{ gc.group.group_type }}</div>
+          </div>
+          <span class="num-tabular {{ 'amount-positive' if gc.net_paise > 0 else ('amount-negative' if gc.net_paise < 0 else 'amount-neutral') }}">
