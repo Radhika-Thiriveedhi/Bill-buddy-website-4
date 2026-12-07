@@ -172,7 +172,7 @@ def simplify_debts(net_balances: dict[int, int], member_map: dict[int, User] | N
 
 def get_user_balance_overview(user_id: int) -> dict:
     """
-    Aggregate dashboard & balance overview for a user across all active groups.
+    Aggregate integer-paise dashboard & balance overview for a user across all active groups.
     """
     memberships = (
         GroupMember.query.filter_by(user_id=user_id, status="active")
