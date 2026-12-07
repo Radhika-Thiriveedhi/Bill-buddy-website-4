@@ -45,3 +45,10 @@ def test_split_engine_rejects_invalid_inputs_and_deduplicates_members():
         calculate_custom_split(1000, {1: 1200, 2: -200})
     with pytest.raises(ValueError, match="Unsupported split type"):
         build_splits("shares", 1000, [1, 2])
+
+
+def test_percentage_split_remainder_allocation_exact_sum():
+    # ₹10.00 (1000 paise) split 33.33 / 33.33 / 33.34 distributes remainder cleanly
+    splits = calculate_percentage_split(1001, {1: "33.33", 2: "33.33", 3: "33.34"})
+    assert sum(s["share_amount_paise"] for s in splits) == 1001
+    assert all(s["percentage_bps"] is not None for s in splits)
