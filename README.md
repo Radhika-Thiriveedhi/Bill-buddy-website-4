@@ -32,3 +32,17 @@ Open `http://127.0.0.1:5000` in your browser. On first launch, `instance/billbud
 cd BillBuddy
 pytest -v
 ```
+
+## JSON API Endpoints
+
+- `GET /health` — Service readiness status (`status: ok`)
+- `GET /api/stats` — Live community user, group, expense, and settlement counts
+- `GET /dashboard/api/summary` — Authenticated member balance summary in paise
+- `GET /balances/api/overview` — Authenticated detailed contribution and share totals
+- `GET /notifications/api/unread-count` — Unread alert counter for signed-in user
+- `GET /reports/api/summary` — User expense and category analytics summary
+- `GET /admin/api/summary` — Admin-only platform KPI metrics
+
+## Contributors
+
+See [CONTRIBUTORS.md](CONTRIBUTORS.md).
