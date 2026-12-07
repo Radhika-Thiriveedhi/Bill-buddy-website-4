@@ -54,3 +54,10 @@ def test_reports_and_admin_api_summaries(client, users):
     adm = client.get("/admin/api/summary")
     assert adm.status_code == 200
     assert adm.get_json()["total_users"] >= 4
+
+
+def test_monthly_category_reports_and_dashboard_render(client, users):
+    login_as(client, "alice@test.com")
+    assert client.get("/dashboard").status_code == 200
+    assert client.get("/reports/monthly").status_code == 200
+    assert client.get("/reports/categories").status_code == 200
