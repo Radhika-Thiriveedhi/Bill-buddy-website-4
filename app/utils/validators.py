@@ -8,3 +8,13 @@ def allowed_file(filename: str, allowed_extensions: set[str]) -> bool:
 
 
 def save_uploaded_file(file_storage, dest_folder: str, allowed_extensions: set[str], prefix: str = "") -> str | None:
+    if not file_storage or not getattr(file_storage, "filename", ""):
+        return None
+    filename = secure_filename(file_storage.filename)
+    if not filename or not allowed_file(filename, allowed_extensions):
+        raise ValueError(f"Unsupported file type. Allowed: {', '.join(sorted(allowed_extensions))}")
+    ext = filename.rsplit(".", 1)[1].lower()
+    unique_name = f"{prefix}{uuid.uuid4().hex[:12]}.{ext}"
+    os.makedirs(dest_folder, exist_ok=True)
+    file_storage.save(os.path.join(dest_folder, unique_name))
+    return unique_name
