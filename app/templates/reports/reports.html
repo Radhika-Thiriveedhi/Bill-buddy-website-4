@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Reports &amp; Analytics — BillBuddy{% endblock %}
+{% block page_heading %}Reports &amp; Analytics{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">Explore monthly trends, group-wise spending, member contributions, and export statements.</p>
+{% endblock %}
+
+{% block content %}
+<div class="bb-report-filter-bar mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <form method="GET" class="d-flex flex-wrap gap-2 align-items-center">
+      <select name="group_id" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+        <option value="">All Groups</option>
+        {% for g in data.groups %}
+          <option value="{{ g.id }}" {{ 'selected' if selected_group_id == g.id }}>{{ g.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="year" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+        <option value="">All Years</option>
+        {% for y in years %}
+          <option value="{{ y }}" {{ 'selected' if selected_year == y }}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </form>
+
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('reports.monthly_report', group_id=selected_group_id, year=selected_year) }}" class="btn btn-sm btn-warm-ghost">Monthly View</a>
+      <a href="{{ url_for('reports.category_report', group_id=selected_group_id, year=selected_year) }}" class="btn btn-sm btn-warm-ghost">Category View</a>
+      <a href="{{ url_for('reports.export_csv', group_id=selected_group_id, year=selected_year) }}" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-filetype-csv me-1"></i> Export CSV
+      </a>
+      <a href="{{ url_for('reports.export_pdf', group_id=selected_group_id, year=selected_year) }}" class="btn btn-sm btn-primary">
+        <i class="bi bi-filetype-pdf me-1"></i> Export PDF
+      </a>
+    </div>
+  </div>
+</div>
+
+{% set cur = data.selected_group.currency if data.selected_group else current_user.default_currency %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="bb-kpi-card">
+      <div class="bb-kpi-label">Total Expenses</div>
+      <div class="bb-kpi-value">{{ data.total_spent_paise|currency(cur) }}</div>
+      <div class="bb-kpi-sub">{{ data.expense_count }} recorded bills</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="bb-kpi-card">
+      <div class="bb-kpi-label">Total Settlements</div>
+      <div class="bb-kpi-value">{{ data.total_settled_paise|currency(cur) }}</div>
+      <div class="bb-kpi-sub">{{ data.settlements|length }} recorded payouts</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="bb-kpi-card">
+      <div class="bb-kpi-label">Active Categories</div>
+      <div class="bb-kpi-value">{{ data.category_rows|length }}</div>
+      <div class="bb-kpi-sub">Spending categories tracked</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="bb-card h-100">
+      <div class="bb-card-header"><h2 class="h6 mb-0 fw-bold">Monthly Expense Trend</h2></div>
