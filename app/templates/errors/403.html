@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% set public_page = not current_user.is_authenticated %}
+{% block title %}Access Denied (403) — BillBuddy{% endblock %}
+{% block page_heading %}Access Denied{% endblock %}
+
+{% block content %}
+<div class="bb-card p-5 text-center mx-auto" style="max-width: 540px;">
+  <div class="bb-badge bb-badge-terracotta mb-3">403 Forbidden</div>
+  <h2 class="h3 mb-2">You don't have permission to view this page</h2>
+  <p class="text-muted mb-4">This action requires Group Organizer or Platform Admin privileges, or membership in this group.</p>
+  <a href="{{ url_for('dashboard.home') }}" class="btn btn-primary">Return to Dashboard</a>
+</div>
+{% endblock %}
+
+{% block public_content %}
+<div class="container py-5 text-center">
+  <div class="bb-card p-5 mx-auto" style="max-width: 540px;">
+    <div class="bb-badge bb-badge-terracotta mb-3">403 Forbidden</div>
+    <h2 class="h3 mb-2">Access Denied</h2>
+    <p class="text-muted mb-4">You don't have permission to access this resource.</p>
+    <a href="{{ url_for('auth.index') }}" class="btn btn-primary">Go Home</a>
+  </div>
+</div>
+{% endblock %}
