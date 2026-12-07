@@ -40,3 +40,17 @@ def test_reports_csv_and_pdf_exports(client, users):
     r_pdf = client.get(f"/reports/export/pdf?group_id={grp.id}")
     assert r_pdf.status_code == 200
     assert r_pdf.data[:4] == b"%PDF"
+
+
+def test_reports_and_admin_api_summaries(client, users):
+    login_as(client, "alice@test.com")
+    rep = client.get("/reports/api/summary")
+    assert rep.status_code == 200
+    assert "total_spent_paise" in rep.get_json()
+    assert client.get("/admin/api/summary").status_code == 403
+
+    client.get("/logout", follow_redirects=True)
+    login_as(client, "admin@test.com", "Admin@123")
+    adm = client.get("/admin/api/summary")
+    assert adm.status_code == 200
+    assert adm.get_json()["total_users"] >= 4

@@ -1,6 +1,6 @@
 import io
 from datetime import date
-from flask import Blueprint, current_app, render_template, request, send_file
+from flask import Blueprint, current_app, jsonify, render_template, request, send_file
 from flask_login import current_user, login_required
 from app.services import build_reports_data, generate_csv_report, generate_pdf_statement
 
@@ -89,3 +89,18 @@ def export_pdf():
         as_attachment=True,
         download_name=filename,
     )
+
+
+@report_bp.route("/api/summary")
+@login_required
+def api_summary():
+    """Return user report aggregates (spent, settled, count, categories) as JSON."""
+    group_id = request.args.get("group_id", type=int)
+    year = request.args.get("year", type=int)
+    data = build_reports_data(current_user.id, group_id=group_id, year=year)
+    return jsonify({
+        "total_spent_paise": data["total_spent_paise"],
+        "total_settled_paise": data["total_settled_paise"],
+        "expense_count": data["expense_count"],
+        "categories": data["category_labels"],
+    })
