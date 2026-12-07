@@ -23,3 +23,28 @@ def test_add_invite_and_remove_members(client, users):
 
     # Invite Charlie (needs accept)
     client.post(
+        f"/groups/{grp.id}/invite",
+        data={"email": "charlie@test.com", "role": "member", "add_mode": "invite"},
+        follow_redirects=True,
+    )
+    charlie_gm = GroupMember.query.filter_by(group_id=grp.id, user_id=users["charlie"].id).first()
+    assert charlie_gm.status == "invited"
+
+    # Regular member Bob cannot invite others
+    client.get("/logout", follow_redirects=True)
+    login_as(client, "bob@test.com")
+    assert client.get(f"/groups/{grp.id}/invite").status_code == 403
+
+    # Charlie accepts invite
+    client.get("/logout", follow_redirects=True)
+    login_as(client, "charlie@test.com")
+    client.post(f"/invitations/{charlie_gm.id}/accept", follow_redirects=True)
+    db.session.refresh(charlie_gm)
+    assert charlie_gm.status == "active"
+
+    # Organizer removes Bob when settled
+    client.get("/logout", follow_redirects=True)
+    login_as(client, "alice@test.com")
+    client.post(f"/groups/{grp.id}/members/{users['bob'].id}/remove", follow_redirects=True)
+    db.session.refresh(bob_gm)
+    assert bob_gm.status == "left"
