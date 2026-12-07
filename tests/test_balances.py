@@ -69,3 +69,13 @@ def test_dashboard_api_summary_auth_and_totals(client, users):
     assert res.status_code == 200
     body = res.get_json()
     assert "net_balance_paise" in body and "group_count" in body
+
+
+def test_balances_api_overview(client, users):
+    from tests.conftest import login_as
+    assert client.get("/balances/api/overview", follow_redirects=False).status_code == 302
+
+    login_as(client, "bob@test.com")
+    res = client.get("/balances/api/overview")
+    assert res.status_code == 200
+    assert res.get_json()["net_balance_paise"] == 0
