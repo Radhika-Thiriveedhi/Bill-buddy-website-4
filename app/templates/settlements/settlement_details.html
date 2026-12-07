@@ -22,3 +22,28 @@
         <div class="d-flex justify-content-between align-items-center small mb-2">
           <span class="text-muted">Paid to (Receiver)</span>
           <strong>{{ settlement.receiver.name }}</strong>
+        </div>
+        <div class="d-flex justify-content-between align-items-center small mb-2">
+          <span class="text-muted">Group</span>
+          <a href="{{ url_for('groups.group_details', group_id=group.id) }}" class="fw-semibold">{{ group.name }}</a>
+        </div>
+        <div class="d-flex justify-content-between align-items-center small">
+          <span class="text-muted">Payment date</span>
+          <strong>{{ settlement.settlement_date.strftime('%d %B %Y') }}</strong>
+        </div>
+      </div>
+
+      {% if settlement.notes %}
+        <div class="small mb-3">
+          <div class="text-muted fw-semibold">Notes</div>
+          <p class="mb-0">{{ settlement.notes }}</p>
+        </div>
+      {% endif %}
+
+      <div class="small text-muted">
+        Logged by {{ settlement.creator.name }} on {{ settlement.created_at.strftime('%d %b %Y, %I:%M %p') }}.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
