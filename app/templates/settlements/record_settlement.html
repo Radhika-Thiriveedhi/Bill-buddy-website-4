@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Record Settlement — BillBuddy{% endblock %}
+{% block page_heading %}Record Settlement{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">Log a payment confirmed outside BillBuddy (cash, UPI, bank transfer) to update balances.</p>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="bb-card p-4">
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+          {{ form.group_id.label(class="form-label fw-semibold small") }}
+          {{ form.group_id(class="form-select", id="settlementGroupSelect") }}
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            {{ form.sender_id.label(class="form-label fw-semibold small") }}
+            {{ form.sender_id(class="form-select", id="settlementSenderSelect") }}
+          </div>
+          <div class="col-sm-6">
+            {{ form.receiver_id.label(class="form-label fw-semibold small") }}
+            {{ form.receiver_id(class="form-select", id="settlementReceiverSelect") }}
+          </div>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-sm-4">
+            {{ form.amount.label(class="form-label fw-semibold small") }}
+            {{ form.amount(class="form-control num-tabular", step="0.01", placeholder="0.00") }}
+            {% for err in form.amount.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="col-sm-4">
+            {{ form.payment_method.label(class="form-label fw-semibold small") }}
+            {{ form.payment_method(class="form-select") }}
+          </div>
+          <div class="col-sm-4">
+            {{ form.settlement_date.label(class="form-label fw-semibold small") }}
+            {{ form.settlement_date(class="form-control") }}
+          </div>
+        </div>
+        <div class="mb-4">
+          {{ form.notes.label(class="form-label fw-semibold small") }}
+          {{ form.notes(class="form-control", rows=2, placeholder="e.g. GPay ref #4091, settled in cash") }}
+        </div>
