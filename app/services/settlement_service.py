@@ -46,3 +46,51 @@ def record_settlement(
     # Notify the other party (and both if recorded by a third member/organizer)
     if receiver and receiver.id != actor.id:
         create_notification(
+            user_id=receiver.id,
+            group_id=group.id,
+            title=f"Settlement recorded in {group.name}",
+            message=f"{sender.name} recorded a {settlement.method_label} payment of {formatted} to you.",
+            category="settlement",
+            link=f"/settlements/{settlement.id}",
+        )
+    if sender and sender.id != actor.id:
+        create_notification(
+            user_id=sender.id,
+            group_id=group.id,
+            title=f"Settlement recorded in {group.name}",
+            message=f"{actor.name} recorded your {settlement.method_label} payment of {formatted} to {receiver.name}.",
+            category="settlement",
+            link=f"/settlements/{settlement.id}",
+        )
+
+    log_activity(
+        user_id=actor.id,
+        group_id=group.id,
+        action="Recorded settlement",
+        details=f"{sender.name} paid {receiver.name} {formatted} via {settlement.method_label}",
+        entity_type="settlement",
+        entity_id=settlement.id,
+    )
+    db.session.commit()
+    return settlement
+
+
+def send_payment_reminder(group: Group, sender: User, debtor: User, amount_paise: int) -> None:
+    formatted = format_currency(amount_paise, group.currency)
+    create_notification(
+        user_id=debtor.id,
+        group_id=group.id,
+        title=f"Payment reminder from {sender.name}",
+        message=f"Friendly reminder: you have an outstanding balance of {formatted} in '{group.name}'.",
+        category="reminder",
+        link=f"/settlements/record?group_id={group.id}&sender_id={debtor.id}&receiver_id={sender.id}&amount={amount_paise / 100:.2f}",
+    )
+    log_activity(
+        user_id=sender.id,
+        group_id=group.id,
+        action="Sent payment reminder",
+        details=f"Reminded {debtor.name} about {formatted} in {group.name}",
+        entity_type="group",
+        entity_id=group.id,
+    )
+    db.session.commit()
