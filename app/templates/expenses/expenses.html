@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Expenses — BillBuddy{% endblock %}
+{% block page_heading %}Expenses{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">Filter and review every shared bill across your groups.</p>
+{% endblock %}
+
+{% block content %}
+<div class="bb-card p-3 mb-4">
+  <form method="GET" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Search title</label>
+      <input type="text" name="q" class="form-control form-control-sm" value="{{ search_q }}" placeholder="e.g. Rent, Groceries...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Group</label>
+      <select name="group_id" class="form-select form-select-sm">
+        <option value="">All groups</option>
+        {% for g in groups %}
+          <option value="{{ g.id }}" {{ 'selected' if filter_group_id == g.id }}>{{ g.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Category</label>
+      <select name="category_id" class="form-select form-select-sm">
+        <option value="">All categories</option>
+        {% for c in categories %}
+          <option value="{{ c.id }}" {{ 'selected' if filter_cat_id == c.id }}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
+      <a href="{{ url_for('expenses.list_expenses') }}" class="btn btn-sm btn-warm-ghost">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="small text-muted">{{ expenses|length }} expense(s) found</div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('expenses.expense_history') }}" class="btn btn-sm btn-warm-ghost">
+      <i class="bi bi-clock-history me-1"></i> History
+    </a>
+    <a href="{{ url_for('expenses.add_expense') }}" class="btn btn-sm btn-primary">
+      <i class="bi bi-plus-lg me-1"></i> Add Expense
+    </a>
+  </div>
+</div>
+
+<div class="bb-card">
+  <div class="table-responsive">
+    <table class="table table-bb mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Expense</th>
+          <th>Group</th>
+          <th>Category</th>
+          <th>Paid By</th>
+          <th>Split</th>
+          <th class="text-end">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for exp in expenses %}
+          <tr>
+            <td class="small text-muted">{{ exp.expense_date.strftime('%d %b %Y') }}</td>
+            <td>
+              <a href="{{ url_for('expenses.expense_details', expense_id=exp.id) }}" class="fw-semibold text-dark">{{ exp.title }}</a>
+              {% if exp.is_recurring %}<span class="bb-badge bb-badge-amber ms-1">{{ exp.recurrence_interval|title }}</span>{% endif %}
+            </td>
+            <td><a href="{{ url_for('groups.group_details', group_id=exp.group_id) }}" class="bb-badge bb-badge-sand">{{ exp.group.name }}</a></td>
+            <td class="small">{{ exp.category.name if exp.category else 'General' }}</td>
+            <td class="small">{{ exp.payer.name }}</td>
+            <td><span class="bb-badge bb-badge-pine">{{ exp.split_type|title }}</span></td>
+            <td class="text-end fw-bold num-tabular">
+              {{ exp.amount_paise|currency(exp.group.currency) }}
+              {% if exp.currency != exp.group.currency %}
+                <div class="small text-muted fw-normal">{{ exp.original_amount_paise|currency(exp.currency) }}</div>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No matching expenses found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
