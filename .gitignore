@@ -3,9 +3,11 @@ __pycache__/
 *$py.class
 *.egg-info/
 .env
+.env.local
 venv/
 .venv/
 instance/*.db
+instance/*.db-journal
 instance/*.sqlite
 uploads/profile_photos/*
 !uploads/profile_photos/.gitkeep
@@ -18,3 +20,7 @@ exports/statements/*
 .pytest_cache/
 .coverage
 htmlcov/
+*.log
+outputs/
+.vscode/
+.idea/
