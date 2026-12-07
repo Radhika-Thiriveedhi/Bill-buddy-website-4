@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta, timezone
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user
 from extensions import db
 from app.models import ActivityLog, Expense, Group, Settlement, User
@@ -120,3 +120,16 @@ def resolve_report(log_id):
     db.session.commit()
     flash("Report marked as resolved.", "success")
     return redirect(url_for("admin.dashboard"))
+
+
+@admin_bp.route("/api/summary")
+@admin_required
+def api_summary():
+    """Return platform-wide admin KPI counters as JSON."""
+    return jsonify({
+        "total_users": User.query.count(),
+        "total_groups": Group.query.count(),
+        "total_expenses": Expense.query.count(),
+        "total_settlements": Settlement.query.count(),
+        "open_reports": ActivityLog.query.filter_by(is_reported=True, report_resolved=False).count(),
+    })
