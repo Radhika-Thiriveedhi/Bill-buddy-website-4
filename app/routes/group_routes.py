@@ -1,4 +1,4 @@
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from extensions import db
 from app.forms import CustomCategoryForm, GroupForm
@@ -217,3 +217,38 @@ def add_category(group_id):
     else:
         flash("Please provide a valid category name.", "warning")
     return redirect(url_for("groups.group_details", group_id=group.id))
+
+
+@group_bp.route("/api/summary")
+@login_required
+def api_groups_summary():
+    """Return JSON summary of active, invited, and archived groups for the current user."""
+    memberships = (
+        GroupMember.query.filter_by(user_id=current_user.id)
+        .join(Group)
+        .order_by(Group.created_at.desc())
+        .all()
+    )
+    active_groups = []
+    archived_count = 0
+    invited_count = 0
+    for gm in memberships:
+        if gm.status == "invited":
+            invited_count += 1
+        elif gm.status == "active":
+            if gm.group.is_archived:
+                archived_count += 1
+            else:
+                active_groups.append({
+                    "id": gm.group.id,
+                    "name": gm.group.name,
+                    "currency": gm.group.currency,
+                    "role": gm.role,
+                    "member_count": len(gm.group.active_members()),
+                })
+    return jsonify({
+        "active_count": len(active_groups),
+        "archived_count": archived_count,
+        "invited_count": invited_count,
+        "groups": active_groups,
+    })
