@@ -53,3 +53,58 @@
           <p class="mb-0 small">{{ expense.description }}</p>
         </div>
       {% endif %}
+
+      {% if expense.receipt_filename %}
+        <div class="mt-3 pt-3 border-top" style="border-color: var(--bb-border) !important;">
+          <a href="{{ url_for('auth.uploaded_receipt', filename=expense.receipt_filename) }}" target="_blank" class="btn btn-sm btn-warm-ghost">
+            <i class="bi bi-paperclip me-1"></i> View Attached Receipt
+          </a>
+        </div>
+      {% endif %}
+
+      {% if expense.is_recurring %}
+        <div class="mt-3 pt-3 border-top d-flex justify-content-between align-items-center" style="border-color: var(--bb-border) !important;">
+          <div class="small text-muted">Next due: {{ expense.next_due_date.strftime('%d %b %Y') if expense.next_due_date else 'Scheduled' }}</div>
+          <form method="POST" action="{{ url_for('expenses.repeat_expense', expense_id=expense.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-primary">Record Next Cycle Now</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="bb-card mb-4">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">Split Breakdown</h2>
+      </div>
+      <div class="bb-card-body d-flex flex-column gap-2">
+        {% for sp in expense.splits %}
+          <div class="d-flex justify-content-between align-items-center p-2 rounded-3" style="background: var(--bb-bg);">
+            <div class="d-flex align-items-center gap-2">
+              <span class="bb-avatar">{{ sp.user.initials }}</span>
+              <div>
+                <div class="small fw-semibold">{{ sp.user.name }}</div>
+                {% if sp.percentage_bps is not none %}
+                  <div class="text-muted" style="font-size: 0.74rem;">{{ sp.percentage_display }}%</div>
+                {% endif %}
+              </div>
+            </div>
+            <div class="fw-bold num-tabular">{{ sp.share_amount_paise|currency(group.currency) }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="bb-card p-3">
+      <h3 class="h6 fw-bold mb-2">Spot an issue?</h3>
+      <form method="POST" action="{{ url_for('expenses.report_expense', expense_id=expense.id) }}" class="d-flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason for flagging to admin" required>
+        <button type="submit" class="btn btn-sm btn-warm-ghost">Report</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
