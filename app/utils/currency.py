@@ -21,6 +21,7 @@ DEFAULT_RATES_TO_INR = {
 
 
 def get_currency_symbol(currency: str) -> str:
+    """Return display symbol for supported ISO currency codes."""
     return CURRENCY_SYMBOLS.get((currency or "INR").upper(), f"{currency} ")
 
 
@@ -39,6 +40,7 @@ def to_paise(amount) -> int:
 
 
 def from_paise(paise: int) -> Decimal:
+    """Convert integer paise minor units into quantized Decimal major units."""
     return (Decimal(int(paise)) / Decimal("100")).quantize(Decimal("0.01"))
 
 
