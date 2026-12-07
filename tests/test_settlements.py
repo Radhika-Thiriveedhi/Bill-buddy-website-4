@@ -19,3 +19,25 @@ def test_settlement_updates_outstanding_balances(app, users):
         paid_by_id=users["alice"].id,
         title="Groceries",
         original_amount_paise=200000,
+        currency="INR",
+        exchange_rate="1.0000",
+        split_type="equal",
+        participant_ids=[users["alice"].id, users["bob"].id],
+    )
+
+    assert compute_group_ledger(grp.id)["net_balances"][users["bob"].id] == -100000
+
+    record_settlement(
+        group=grp,
+        actor=users["bob"],
+        sender_id=users["bob"].id,
+        receiver_id=users["alice"].id,
+        amount_paise=100000,
+        payment_method="upi",
+        notes="Settled via UPI",
+    )
+
+    ledger = compute_group_ledger(grp.id)
+    assert ledger["net_balances"][users["bob"].id] == 0
+    assert ledger["net_balances"][users["alice"].id] == 0
+    assert ledger["simplified_transfers"] == []
