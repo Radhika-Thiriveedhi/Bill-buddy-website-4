@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Monthly Report — BillBuddy{% endblock %}
+{% block page_heading %}Monthly Expense Report{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <a href="{{ url_for('reports.reports') }}" class="btn btn-sm btn-warm-ghost"><i class="bi bi-arrow-left me-1"></i> Back to Reports</a>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('reports.export_csv', group_id=selected_group_id, year=selected_year) }}" class="btn btn-sm btn-outline-primary">Export CSV</a>
+    <a href="{{ url_for('reports.export_pdf', group_id=selected_group_id, year=selected_year) }}" class="btn btn-sm btn-primary">Export PDF</a>
+  </div>
+</div>
+
+<div class="bb-card mb-4">
+  <div class="bb-card-header"><h2 class="h6 mb-0 fw-bold">Monthly Totals ({{ selected_year }})</h2></div>
+  <div class="bb-card-body">
+    <div class="bb-chart-box">
+      <canvas id="monthlyExpenseChart" data-labels='{{ data.monthly_labels|tojson }}' data-values='{{ data.monthly_totals|tojson }}'></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="bb-card">
+  <div class="bb-card-header"><h2 class="h6 mb-0 fw-bold">Expense Entries</h2></div>
+  <div class="table-responsive">
+    <table class="table table-bb mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Group</th>
+          <th>Title</th>
+          <th>Paid By</th>
+          <th class="text-end">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for exp in data.expenses %}
+          <tr>
+            <td class="small text-muted">{{ exp.expense_date.strftime('%d %b %Y') }}</td>
+            <td class="small">{{ exp.group.name }}</td>
+            <td class="fw-semibold small">{{ exp.title }}</td>
+            <td class="small">{{ exp.payer.name }}</td>
+            <td class="text-end fw-bold num-tabular">{{ exp.amount_paise|currency(exp.group.currency) }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No expenses found for {{ selected_year }}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}
