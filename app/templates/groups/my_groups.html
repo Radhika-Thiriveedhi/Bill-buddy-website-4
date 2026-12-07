@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}My Groups — BillBuddy{% endblock %}
+{% block page_heading %}My Groups{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">Organize roommates, trips, office teams, and shared households.</p>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <span class="text-muted small">{{ active_cards|length }} active group(s)</span>
+  <a href="{{ url_for('groups.create_group') }}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i> Create New Group
+  </a>
+</div>
+
+{% if invited_cards %}
+  <div class="bb-card p-3 mb-4" style="background: var(--bb-amber-soft); border-color: #E8D59B;">
+    <h2 class="h6 fw-bold mb-3">Pending Invitations</h2>
+    <div class="d-flex flex-column gap-2">
+      {% for inv in invited_cards %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 bg-white rounded-3 border">
+          <div>
+            <strong>{{ inv.group.name }}</strong>
+            <span class="bb-badge bb-badge-sand ms-1">{{ inv.group.group_type }}</span>
+            <div class="small text-muted">Role: {{ inv.role|title }}</div>
+          </div>
+          <div class="d-flex gap-2">
+            <form method="POST" action="{{ url_for('members.accept_invite', membership_id=inv.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-primary" type="submit">Accept</button>
+            </form>
+            <form method="POST" action="{{ url_for('members.decline_invite', membership_id=inv.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-warm-ghost" type="submit">Decline</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  {% for card in active_cards %}
+    <div class="col-md-6 col-xl-4">
+      <div class="bb-group-card">
+        <div>
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <span class="bb-group-type-pill">{{ card.group.group_type }}</span>
+            <span class="bb-badge {{ 'bb-badge-pine' if card.role == 'organizer' else 'bb-badge-sand' }}">
+              {{ card.role|title }}
+            </span>
+          </div>
+          <h2 class="h5 fw-bold mb-1">
+            <a href="{{ url_for('groups.group_details', group_id=card.group.id) }}" class="text-dark">{{ card.group.name }}</a>
+          </h2>
+          <p class="small text-muted mb-3">{{ card.group.description or 'Shared group ledger.' }}</p>
