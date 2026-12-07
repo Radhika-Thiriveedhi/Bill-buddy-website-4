@@ -45,3 +45,51 @@ def from_paise(paise: int) -> Decimal:
 def format_indian_number(value: Decimal) -> str:
     """Format decimal value with Indian grouping (e.g., 1,23,456.78) or clean integer if .00."""
     neg = value < 0
+    value = abs(value)
+    s = f"{value:.2f}"
+    whole, frac = s.split(".")
+    if len(whole) > 3:
+        last3 = whole[-3:]
+        rest = whole[:-3]
+        groups = []
+        while len(rest) > 2:
+            groups.append(rest[-2:])
+            rest = rest[:-2]
+        if rest:
+            groups.append(rest)
+        whole_fmt = ",".join(reversed(groups)) + "," + last3
+    else:
+        whole_fmt = whole
+    prefix = "-" if neg else ""
+    if frac == "00":
+        return f"{prefix}{whole_fmt}"
+    return f"{prefix}{whole_fmt}.{frac}"
+
+
+def format_currency(paise: int, currency: str = "INR", show_decimals: bool = False) -> str:
+    symbol = get_currency_symbol(currency)
+    dec = from_paise(paise or 0)
+    neg = dec < 0
+    abs_dec = abs(dec)
+    if (currency or "INR").upper() == "INR":
+        formatted = format_indian_number(abs_dec)
+        if show_decimals and "." not in formatted:
+            formatted = f"{formatted}.00"
+    else:
+        if show_decimals or (paise % 100 != 0):
+            formatted = f"{abs_dec:,.2f}"
+        else:
+            formatted = f"{int(abs_dec):,}"
+    return f"-{symbol}{formatted}" if neg else f"{symbol}{formatted}"
+
+
+def convert_to_base_paise(original_paise: int, exchange_rate: str | Decimal | float) -> tuple[int, str]:
+    """Convert original minor units to base currency minor units using explicit exchange rate."""
+    try:
+        rate = Decimal(str(exchange_rate).strip())
+    except (InvalidOperation, ValueError) as exc:
+        raise ValueError("Invalid exchange rate.") from exc
+    if rate <= 0:
+        raise ValueError("Exchange rate must be greater than zero.")
+    converted = (Decimal(original_paise) * rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    return int(converted), f"{rate.quantize(Decimal('0.0001'))}"
