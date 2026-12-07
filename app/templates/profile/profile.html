@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}My Profile — BillBuddy{% endblock %}
+{% block page_heading %}My Profile{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="bb-card p-4">
+      <div class="d-flex align-items-center gap-3 mb-4">
+        {% if current_user.avatar_filename %}
+          <img src="{{ url_for('auth.uploaded_avatar', filename=current_user.avatar_filename) }}" class="bb-avatar bb-avatar-lg" alt="{{ current_user.name }}">
+        {% else %}
+          <span class="bb-avatar bb-avatar-lg">{{ current_user.initials }}</span>
+        {% endif %}
+        <div>
+          <h2 class="h4 mb-1">{{ current_user.name }}</h2>
+          <div class="small text-muted">{{ current_user.email }}</div>
+          <span class="bb-badge bb-badge-pine mt-1">{{ current_user.role|title }}</span>
+        </div>
+      </div>
+
+      <div class="small d-flex flex-column gap-2 border-top pt-3" style="border-color: var(--bb-border) !important;">
+        <div class="d-flex justify-content-between"><span class="text-muted">Phone</span><strong>{{ current_user.phone or 'Not set' }}</strong></div>
+        <div class="d-flex justify-content-between"><span class="text-muted">Default currency</span><strong>{{ current_user.default_currency }}</strong></div>
+        <div class="d-flex justify-content-between"><span class="text-muted">Member since</span><strong>{{ current_user.created_at.strftime('%d %b %Y') }}</strong></div>
+      </div>
+      {% if current_user.bio %}
+        <p class="small text-muted mt-3 mb-0">{{ current_user.bio }}</p>
+      {% endif %}
+
+      <div class="mt-4">
+        <a href="{{ url_for('auth.edit_profile') }}" class="btn btn-primary w-100">Edit Profile &amp; Settings</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="bb-card p-4">
+      <h3 class="h5 mb-3">Financial Snapshot</h3>
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <div class="p-3 rounded-3" style="background: var(--bb-bg);">
+            <div class="small text-muted">Active Groups</div>
+            <div class="h4 mb-0 fw-bold">{{ overview.group_cards|length }}</div>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="p-3 rounded-3" style="background: var(--bb-bg);">
+            <div class="small text-muted">Total Paid by You</div>
+            <div class="h4 mb-0 fw-bold num-tabular">{{ overview.your_contribution_paise|currency(current_user.default_currency) }}</div>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="p-3 rounded-3" style="background: var(--bb-primary-soft);">
+            <div class="small" style="color: var(--bb-primary);">Owed to You</div>
+            <div class="h4 mb-0 fw-bold amount-positive num-tabular">{{ overview.owed_to_you_paise|currency(current_user.default_currency) }}</div>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="p-3 rounded-3" style="background: var(--bb-accent-soft);">
+            <div class="small" style="color: var(--bb-accent-hover);">You Owe</div>
+            <div class="h4 mb-0 fw-bold amount-negative num-tabular">{{ overview.you_owe_paise|currency(current_user.default_currency) }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
