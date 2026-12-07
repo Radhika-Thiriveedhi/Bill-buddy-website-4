@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ expense.title }} — BillBuddy{% endblock %}
+{% block page_heading %}Edit Expense{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">Group: {{ group.name }} ({{ group.currency }})</p>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="bb-card p-4">
+      <form method="POST" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() }}
+        <span id="groupBaseCurrency" data-currency="{{ group.currency }}" class="d-none">{{ group.currency }}</span>
+        <div class="d-none">{{ form.group_id(value=group.id) }}</div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            {{ form.title.label(class="form-label fw-semibold small") }}
+            {{ form.title(class="form-control") }}
+            {% for err in form.title.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="col-md-3">
+            {{ form.amount.label(class="form-label fw-semibold small") }}
+            {{ form.amount(class="form-control num-tabular", id="expenseAmountInput", step="0.01") }}
+          </div>
+          <div class="col-md-3">
+            {{ form.currency.label(class="form-label fw-semibold small") }}
+            {{ form.currency(class="form-select", id="currencySelect") }}
+          </div>
+        </div>
+
+        <div id="exchangeRateWrap" class="row g-3 mb-3 {{ 'd-none' if form.currency.data == group.currency }}">
+          <div class="col-md-6">
+            {{ form.exchange_rate.label(class="form-label fw-semibold small") }}
+            {{ form.exchange_rate(class="form-control num-tabular", id="exchangeRateInput", step="0.0001") }}
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            {{ form.paid_by.label(class="form-label fw-semibold small") }}
+            {{ form.paid_by(class="form-select") }}
+          </div>
+          <div class="col-md-4">
+            {{ form.category_id.label(class="form-label fw-semibold small") }}
+            {{ form.category_id(class="form-select") }}
+          </div>
+          <div class="col-md-4">
+            {{ form.expense_date.label(class="form-label fw-semibold small") }}
+            {{ form.expense_date(class="form-control") }}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Split Method</label>
+          {{ form.split_type(class="d-none", id="splitTypeSelect") }}
+          <div class="bb-split-tabs mb-3">
+            <div class="bb-split-tab" data-split-tab="equal">Equal Split</div>
+            <div class="bb-split-tab" data-split-tab="custom">Custom Amounts</div>
+            <div class="bb-split-tab" data-split-tab="percentage">Percentage Split</div>
+          </div>
+
+          <div id="splitValidationBanner" class="bb-split-validation-banner valid mb-3"></div>
+
+          <div id="splitParticipantsContainer" class="d-flex flex-column gap-2">
+            {% for m in members %}
+              {% set sp = existing_splits.get(m.id) %}
+              <div class="bb-split-row">
+                <div class="d-flex align-items-center gap-2">
+                  <input class="form-check-input participant-check" type="checkbox" name="participants" value="{{ m.id }}" id="part_{{ m.id }}" {{ 'checked' if sp else '' }}>
+                  <label class="form-check-label fw-semibold" for="part_{{ m.id }}">{{ m.name }}</label>
+                </div>
+                <div class="split-equal-col text-end num-tabular">
+                  <span class="small text-muted">Share: </span>
+                  <strong class="equal-share-preview" data-uid="{{ m.id }}">0.00</strong>
+                </div>
+                <div class="split-custom-col d-none" style="width: 150px;">
+                  <input type="number" step="0.01" min="0" class="form-control form-control-sm custom-share-input num-tabular" name="custom_amount_{{ m.id }}" value="{{ sp.share_amount_paise|major_amount if sp else '' }}">
+                </div>
+                <div class="split-pct-col d-none d-flex align-items-center gap-2">
+                  <input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm pct-share-input num-tabular" style="width: 90px;" data-uid="{{ m.id }}" name="percentage_{{ m.id }}" value="{{ sp.percentage_display if sp and sp.percentage_bps is not none else '' }}">
+                  <span class="small text-muted">% (<span class="pct-amount-preview num-tabular" data-uid="{{ m.id }}">0.00</span>)</span>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          {{ form.description.label(class="form-label fw-semibold small") }}
+          {{ form.description(class="form-control", rows=2) }}
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            {{ form.receipt.label(class="form-label fw-semibold small") }}
+            {{ form.receipt(class="form-control form-control-sm") }}
+          </div>
+          <div class="col-md-6">
+            <div class="form-check mt-3">
+              {{ form.is_recurring(class="form-check-input", id="isRecurringCheck") }}
+              {{ form.is_recurring.label(class="form-check-label small fw-semibold") }}
+            </div>
+            <div id="recurringIntervalWrap" class="mt-2 {{ 'd-none' if not form.is_recurring.data }}">
+              {{ form.recurrence_interval(class="form-select form-select-sm") }}
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex gap-2">
+          {{ form.submit(class="btn btn-primary", value="Update Expense") }}
+          <a href="{{ url_for('expenses.expense_details', expense_id=expense.id) }}" class="btn btn-warm-ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/expense.js') }}"></script>
+{% endblock %}
