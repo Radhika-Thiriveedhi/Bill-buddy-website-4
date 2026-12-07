@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Add or Invite Member — {{ group.name }}{% endblock %}
+{% block page_heading %}Add or Invite Member{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">Invite friends or colleagues using their registered BillBuddy email address.</p>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="bb-card p-4">
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+          {{ form.email.label(class="form-label fw-semibold small") }}
+          {{ form.email(class="form-control", placeholder="friend@example.com") }}
+          {% for err in form.email.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          {{ form.role.label(class="form-label fw-semibold small") }}
+          {{ form.role(class="form-select") }}
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold small">How should they join?</label>
+          <div class="d-flex flex-column gap-2">
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="add_mode" id="modeDirect" value="direct" checked>
+              <label class="form-check-label small" for="modeDirect"><strong>Add immediately</strong> — user becomes an active member right away</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="add_mode" id="modeInvite" value="invite">
+              <label class="form-check-label small" for="modeInvite"><strong>Send invitation</strong> — user accepts from their notifications or My Groups page</label>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          {{ form.submit(class="btn btn-primary") }}
+          <a href="{{ url_for('members.group_members', group_id=group.id) }}" class="btn btn-warm-ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
