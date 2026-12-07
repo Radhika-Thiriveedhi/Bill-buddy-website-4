@@ -15,3 +15,20 @@ BillBuddy is a full-stack FinTech web application built with **Python, Flask, SQ
 
 ## Setup & Running Locally
 
+```bash
+cd BillBuddy
+pip install -r requirements.txt
+python run.py
+```
+
+Open `http://127.0.0.1:5000` in your browser. On first launch, `instance/billbuddy.db` is created automatically and seeded with starter groups and demo accounts:
+- **Member / Group Organizer**: `ananya@billbuddy.in` / `Member@123`
+- **Member**: `rohan@billbuddy.in` / `Member@123`
+- **Platform Admin**: `admin@billbuddy.in` / `Admin@123`
+
+## Running Tests
+
+```bash
+cd BillBuddy
+pytest -v
+```
