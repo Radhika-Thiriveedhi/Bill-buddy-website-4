@@ -1,5 +1,5 @@
 import pytest
-from app.utils.currency import convert_to_base_paise, format_currency, to_paise
+from app.utils.currency import convert_to_base_paise, format_currency, get_currency_symbol, to_paise
 from tests.conftest import login_as
 
 
@@ -26,3 +26,16 @@ def test_split_calculator_and_about_pages(client, users):
     r_calc = client.get("/expenses/split-calculator")
     assert r_calc.status_code == 200
     assert b"Interactive Split Calculator" in r_calc.data
+
+
+def test_currency_rejects_malformed_and_zero_inputs():
+    assert to_paise(None) == 0
+    assert to_paise("   ") == 0
+    with pytest.raises(ValueError, match="Invalid monetary"):
+        to_paise("abc")
+    with pytest.raises(ValueError, match="Invalid monetary"):
+        to_paise("NaN")
+    with pytest.raises(ValueError, match="Invalid exchange rate"):
+        convert_to_base_paise(1000, "bad-rate")
+    with pytest.raises(ValueError, match="greater than zero"):
+        convert_to_base_paise(1000, "0")
