@@ -12,3 +12,17 @@ def test_currency_precision_and_conversion():
     converted, rate = convert_to_base_paise(10000, "84.50")  # $100.00 -> ₹8,450.00
     assert converted == 845000
     assert rate == "84.5000"
+
+    with pytest.raises(ValueError):
+        convert_to_base_paise(10000, "-1")
+
+
+def test_split_calculator_and_about_pages(client, users):
+    r_about = client.get("/about")
+    assert r_about.status_code == 200
+    assert b"Financial Integrity Guarantee" in r_about.data
+
+    login_as(client, "alice@test.com")
+    r_calc = client.get("/expenses/split-calculator")
+    assert r_calc.status_code == 200
+    assert b"Interactive Split Calculator" in r_calc.data
