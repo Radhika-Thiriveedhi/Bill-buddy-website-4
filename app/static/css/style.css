@@ -397,3 +397,14 @@ a:hover {
     color: #000000;
   }
 }
+
+/* Responsive Mobile Table & Card Refinements */
+@media (max-width: 767.98px) {
+  .table-responsive {
+    border-radius: 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bb-stat-value {
+    font-size: 1.35rem;
+  }
+}
