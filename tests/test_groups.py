@@ -1,3 +1,4 @@
+from extensions import db
 from app.models import Group, GroupMember
 from tests.conftest import login_as
 
@@ -30,3 +31,18 @@ def test_create_edit_and_permission_for_group(client, users):
     login_as(client, "bob@test.com")
     forbidden = client.get(f"/groups/{grp.id}")
     assert forbidden.status_code == 403
+
+
+def test_group_balances_route_enforces_membership(client, users):
+    grp = Group(name="Goa Retreat", group_type="Friends Trip", currency="INR", created_by=users["alice"].id)
+    db.session.add(grp)
+    db.session.flush()
+    db.session.add(GroupMember(group_id=grp.id, user_id=users["alice"].id, role="organizer", status="active"))
+    db.session.commit()
+
+    login_as(client, "bob@test.com")
+    assert client.get(f"/balances/group/{grp.id}").status_code == 403
+
+    client.get("/logout", follow_redirects=True)
+    login_as(client, "alice@test.com")
+    assert client.get(f"/balances/group/{grp.id}").status_code == 200
