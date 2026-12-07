@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ expense.title }} — BillBuddy{% endblock %}
+{% block page_heading %}{{ expense.title }}{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">
+    <a href="{{ url_for('groups.group_details', group_id=group.id) }}">{{ group.name }}</a> · {{ expense.expense_date.strftime('%d %B %Y') }}
+  </p>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="bb-card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <span class="bb-badge bb-badge-pine mb-2">{{ expense.category.name if expense.category else 'General' }}</span>
+          <span class="bb-badge bb-badge-sand mb-2">{{ expense.split_type|title }} split</span>
+          {% if expense.is_recurring %}
+            <span class="bb-badge bb-badge-amber mb-2">Repeats {{ expense.recurrence_interval }}</span>
+          {% endif %}
+          <h2 class="h3 mb-0 num-tabular">{{ expense.amount_paise|currency(group.currency) }}</h2>
+          {% if expense.currency != group.currency %}
+            <div class="small text-muted">
+              Original: {{ expense.original_amount_paise|currency(expense.currency) }} (Rate: {{ expense.exchange_rate }})
+            </div>
+          {% endif %}
+        </div>
+        {% if can_edit %}
+          <div class="d-flex gap-2">
+            <a href="{{ url_for('expenses.edit_expense', expense_id=expense.id) }}" class="btn btn-sm btn-warm-ghost">Edit</a>
+            <form method="POST" action="{{ url_for('expenses.delete_expense_route', expense_id=expense.id) }}" data-confirm="Delete this expense and recalculate balances?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="row g-3 py-3 border-top border-bottom small" style="border-color: var(--bb-border) !important;">
+        <div class="col-sm-6">
+          <div class="text-muted">Paid by</div>
+          <div class="fw-bold">{{ expense.payer.name }}</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Recorded by</div>
+          <div class="fw-bold">{{ expense.creator.name }}</div>
+        </div>
+      </div>
+
+      {% if expense.description %}
+        <div class="mt-3">
+          <div class="small text-muted fw-semibold mb-1">Description</div>
+          <p class="mb-0 small">{{ expense.description }}</p>
+        </div>
+      {% endif %}
