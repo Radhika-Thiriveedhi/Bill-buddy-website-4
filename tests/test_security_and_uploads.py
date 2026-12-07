@@ -3,7 +3,7 @@ import pytest
 from werkzeug.datastructures import FileStorage
 from app import create_app
 from config import Config, TestConfig
-from app.utils.validators import allowed_file, save_uploaded_file
+from app.utils.validators import allowed_file, save_uploaded_file, safe_int
 
 
 def test_security_response_headers_and_404(client):
@@ -32,3 +32,9 @@ def test_cookie_hardening_and_upload_validation(tmp_path):
     bad = FileStorage(stream=io.BytesIO(b"<html></html>"), filename="payload.html")
     with pytest.raises(ValueError, match="Unsupported file type"):
         save_uploaded_file(bad, str(tmp_path), Config.ALLOWED_RECEIPT_EXTENSIONS)
+
+
+def test_safe_int_helper_boundaries():
+    assert safe_int("42") == 42
+    assert safe_int(None, 7) == 7
+    assert safe_int("not-an-int", -1) == -1
