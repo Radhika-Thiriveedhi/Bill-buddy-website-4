@@ -59,3 +59,64 @@ def toggle_user_active(user_id):
         flash("User not found.", "warning")
         return redirect(url_for("admin.dashboard"))
     if user.id == current_user.id:
+        flash("You cannot deactivate your own admin account.", "warning")
+        return redirect(url_for("admin.dashboard"))
+    user.is_active = not user.is_active
+    status = "activated" if user.is_active else "deactivated"
+    log_activity(
+        current_user.id,
+        f"Admin {status} user",
+        f"{user.name} ({user.email})",
+        entity_type="user",
+        entity_id=user.id,
+    )
+    db.session.commit()
+    flash(f"User {user.name} has been {status}.", "info")
+    return redirect(url_for("admin.dashboard"))
+
+
+@admin_bp.route("/users/<int:user_id>/role", methods=["POST"])
+@admin_required
+def toggle_user_role(user_id):
+    user = db.session.get(User, user_id)
+    if not user:
+        flash("User not found.", "warning")
+        return redirect(url_for("admin.dashboard"))
+    if user.id == current_user.id:
+        flash("You cannot change your own platform role.", "warning")
+        return redirect(url_for("admin.dashboard"))
+    new_role = request.form.get("role", "member")
+    if new_role not in {"member", "admin"}:
+        flash("Invalid role.", "danger")
+        return redirect(url_for("admin.dashboard"))
+    user.role = new_role
+    log_activity(
+        current_user.id,
+        "Admin changed platform role",
+        f"Set {user.name} role to {new_role}",
+        entity_type="user",
+        entity_id=user.id,
+    )
+    db.session.commit()
+    flash(f"Updated {user.name}'s platform role to {new_role}.", "success")
+    return redirect(url_for("admin.dashboard"))
+
+
+@admin_bp.route("/reports/<int:log_id>/resolve", methods=["POST"])
+@admin_required
+def resolve_report(log_id):
+    entry = db.session.get(ActivityLog, log_id)
+    if not entry:
+        flash("Report entry not found.", "warning")
+        return redirect(url_for("admin.dashboard"))
+    entry.report_resolved = True
+    log_activity(
+        current_user.id,
+        "Resolved report",
+        f"Resolved report #{entry.id}: {entry.details or ''}",
+        entity_type="report",
+        entity_id=entry.id,
+    )
+    db.session.commit()
+    flash("Report marked as resolved.", "success")
+    return redirect(url_for("admin.dashboard"))
