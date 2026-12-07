@@ -58,3 +58,13 @@ def test_profile_update_and_password_change(client, users):
     )
     assert res_pwd.status_code == 200
     assert users["alice"].check_password("NewPass@456")
+
+
+def test_notifications_unread_count_api(client, users):
+    assert client.get("/notifications/api/unread-count", follow_redirects=False).status_code == 302
+    create_notification(users["bob"].id, "Split Alert", "New grocery bill added", category="expense", commit=True)
+
+    login_as(client, "bob@test.com")
+    res = client.get("/notifications/api/unread-count")
+    assert res.status_code == 200
+    assert res.get_json()["unread_count"] == 1
