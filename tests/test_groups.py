@@ -73,3 +73,24 @@ def test_groups_api_summary_and_visibility(client, users):
     bob_data = client.get("/groups/api/summary").get_json()
     assert bob_data["invited_count"] == 1
     assert bob_data["active_count"] == 0
+
+
+def test_group_archive_restore_and_custom_category_routes(client, users):
+    from app.models import Category
+    grp = Group(name="Study Club", group_type="Other", currency="INR", created_by=users["alice"].id)
+    db.session.add(grp)
+    db.session.flush()
+    db.session.add(GroupMember(group_id=grp.id, user_id=users["alice"].id, role="organizer", status="active"))
+    db.session.commit()
+
+    login_as(client, "alice@test.com")
+    client.post(f"/groups/{grp.id}/categories", data={"name": "Books & Notes", "icon": "bi-receipt"}, follow_redirects=True)
+    assert Category.query.filter_by(group_id=grp.id, name="Books & Notes").first() is not None
+
+    client.post(f"/groups/{grp.id}/archive", follow_redirects=True)
+    db.session.refresh(grp)
+    assert grp.is_archived is True
+
+    client.post(f"/groups/{grp.id}/archive", follow_redirects=True)
+    db.session.refresh(grp)
+    assert grp.is_archived is False

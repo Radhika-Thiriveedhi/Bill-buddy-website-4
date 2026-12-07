@@ -48,3 +48,26 @@ def test_add_invite_and_remove_members(client, users):
     client.post(f"/groups/{grp.id}/members/{users['bob'].id}/remove", follow_redirects=True)
     db.session.refresh(bob_gm)
     assert bob_gm.status == "left"
+
+
+def test_member_invite_duplicate_and_unknown_email_guards(client, users):
+    grp = Group(name="Music Jam", group_type="Other", currency="INR", created_by=users["alice"].id)
+    db.session.add(grp)
+    db.session.flush()
+    db.session.add(GroupMember(group_id=grp.id, user_id=users["alice"].id, role="organizer", status="active"))
+    db.session.commit()
+
+    login_as(client, "alice@test.com")
+    unknown = client.post(
+        f"/groups/{grp.id}/invite",
+        data={"email": "nobody@test.com", "role": "member", "add_mode": "direct"},
+        follow_redirects=True,
+    )
+    assert b"No registered BillBuddy user" in unknown.data
+
+    dup = client.post(
+        f"/groups/{grp.id}/invite",
+        data={"email": "alice@test.com", "role": "organizer", "add_mode": "direct"},
+        follow_redirects=True,
+    )
+    assert b"already an active member" in dup.data
