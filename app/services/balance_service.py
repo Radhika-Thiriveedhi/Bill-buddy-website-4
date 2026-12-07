@@ -1,0 +1,140 @@
+from collections import defaultdict
+from app.models import Expense, Group, GroupMember, Settlement, User
+from extensions import db
+
+
+def compute_group_ledger(group_id: int) -> dict:
+    """
+    Calculate complete financial state for a group in integer paise:
+    - total_expenses_paise
+    - total_settlements_paise
+    - paid_by_user: {user_id: paise}
+    - share_by_user: {user_id: paise}
+    - sent_by_user: {user_id: paise}
+    - received_by_user: {user_id: paise}
+    - net_balances: {user_id: paise} (+ means owed money, - means owes money)
+    - raw_transfers: direct pairwise transfers before debt simplification
+    - simplified_transfers: minimal cash-flow transfers after clearing circular debts
+    """
+    group = db.session.get(Group, group_id)
+    if not group:
+        return {}
+
+    expenses = Expense.query.filter_by(group_id=group_id).all()
+    settlements = Settlement.query.filter_by(group_id=group_id, status="confirmed").all()
+
+    paid_by_user = defaultdict(int)
+    share_by_user = defaultdict(int)
+    sent_by_user = defaultdict(int)
+    received_by_user = defaultdict(int)
+    net_balances = defaultdict(int)
+
+    # Track direct pairwise debts: direct_owes[(debtor_id, creditor_id)] = paise
+    direct_owes = defaultdict(int)
+
+    # Seed all active members with 0 so everyone appears cleanly
+    member_map: dict[int, User] = {}
+    for gm in group.members:
+        if gm.status == "active" and gm.user:
+            member_map[gm.user_id] = gm.user
+            net_balances[gm.user_id] += 0
+
+    total_expenses_paise = 0
+    for exp in expenses:
+        total_expenses_paise += exp.amount_paise
+        paid_by_user[exp.paid_by] += exp.amount_paise
+        net_balances[exp.paid_by] += exp.amount_paise
+        if exp.paid_by not in member_map and exp.payer:
+            member_map[exp.paid_by] = exp.payer
+
+        for sp in exp.splits:
+            share_by_user[sp.user_id] += sp.share_amount_paise
+            net_balances[sp.user_id] -= sp.share_amount_paise
+            if sp.user_id not in member_map and sp.user:
+                member_map[sp.user_id] = sp.user
+            if sp.user_id != exp.paid_by and sp.share_amount_paise > 0:
+                direct_owes[(sp.user_id, exp.paid_by)] += sp.share_amount_paise
+
+    total_settlements_paise = 0
+    for st in settlements:
+        total_settlements_paise += st.amount_paise
+        sent_by_user[st.sender_id] += st.amount_paise
+        received_by_user[st.receiver_id] += st.amount_paise
+        # Sender paid receiver, so sender's net balance increases and receiver's decreases
+        net_balances[st.sender_id] += st.amount_paise
+        net_balances[st.receiver_id] -= st.amount_paise
+        if st.sender_id not in member_map and st.sender:
+            member_map[st.sender_id] = st.sender
+        if st.receiver_id not in member_map and st.receiver:
+            member_map[st.receiver_id] = st.receiver
+        # Reduce pairwise debt from sender to receiver (or offset reverse)
+        direct_owes[(st.sender_id, st.receiver_id)] -= st.amount_paise
+
+    # Net out mutual pairwise debts (A->B vs B->A) without full cycle simplification
+    raw_transfers = []
+    seen_pairs = set()
+    all_uids = sorted(member_map.keys())
+    for i, u1 in enumerate(all_uids):
+        for u2 in all_uids[i + 1 :]:
+            pair = (u1, u2)
+            if pair in seen_pairs:
+                continue
+            seen_pairs.add(pair)
+            net_1_to_2 = direct_owes[(u1, u2)] - direct_owes[(u2, u1)]
+            if net_1_to_2 > 0:
+                raw_transfers.append({
+                    "from_user_id": u1,
+                    "to_user_id": u2,
+                    "from_user": member_map[u1],
+                    "to_user": member_map[u2],
+                    "amount_paise": net_1_to_2,
+                })
+            elif net_1_to_2 < 0:
+                raw_transfers.append({
+                    "from_user_id": u2,
+                    "to_user_id": u1,
+                    "from_user": member_map[u2],
+                    "to_user": member_map[u1],
+                    "amount_paise": -net_1_to_2,
+                })
+
+    simplified_transfers = simplify_debts(net_balances, member_map)
+
+    member_summaries = []
+    for uid, user in sorted(member_map.items(), key=lambda kv: kv[1].name.lower()):
+        member_summaries.append({
+            "user": user,
+            "paid_paise": paid_by_user[uid],
+            "share_paise": share_by_user[uid],
+            "sent_paise": sent_by_user[uid],
+            "received_paise": received_by_user[uid],
+            "net_paise": net_balances[uid],
+        })
+
+    return {
+        "group": group,
+        "total_expenses_paise": total_expenses_paise,
+        "total_settlements_paise": total_settlements_paise,
+        "paid_by_user": dict(paid_by_user),
+        "share_by_user": dict(share_by_user),
+        "sent_by_user": dict(sent_by_user),
+        "received_by_user": dict(received_by_user),
+        "net_balances": dict(net_balances),
+        "raw_transfers": raw_transfers,
+        "simplified_transfers": simplified_transfers,
+        "active_transfers": simplified_transfers if group.simplify_debts else raw_transfers,
+        "member_summaries": member_summaries,
+        "member_map": member_map,
+    }
+
+
+def simplify_debts(net_balances: dict[int, int], member_map: dict[int, User] | None = None) -> list[dict]:
+    """
+    Minimize the number of transfers required to settle all balances.
+    Circular debts (e.g., A owes B 500, B owes C 500, C owes A 500 -> net all 0)
+    naturally cancel out to zero transfers.
+    """
+    creditors = []
+    debtors = []
+    for uid, bal in net_balances.items():
+        if bal > 0:
