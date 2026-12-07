@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Add Expense — BillBuddy{% endblock %}
+{% block page_heading %}Add Expense{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">Record a shared bill and choose Equal, Custom, or Percentage splitting.</p>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="bb-card p-4">
+      <form method="POST" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() }}
+        <span id="groupBaseCurrency" data-currency="{{ selected_group.currency }}" class="d-none">{{ selected_group.currency }}</span>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            {{ form.group_id.label(class="form-label fw-semibold small") }}
+            {{ form.group_id(class="form-select", id="expenseGroupSelect") }}
+          </div>
+          <div class="col-md-6">
+            {{ form.category_id.label(class="form-label fw-semibold small") }}
+            {{ form.category_id(class="form-select", id="categorySelect") }}
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            {{ form.title.label(class="form-label fw-semibold small") }}
+            {{ form.title(class="form-control", placeholder="e.g. House rent, Groceries, Dinner") }}
+            {% for err in form.title.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="col-md-3">
+            {{ form.amount.label(class="form-label fw-semibold small") }}
+            {{ form.amount(class="form-control num-tabular", id="expenseAmountInput", placeholder="0.00", step="0.01") }}
+            {% for err in form.amount.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="col-md-3">
+            {{ form.currency.label(class="form-label fw-semibold small") }}
+            {{ form.currency(class="form-select", id="currencySelect") }}
+          </div>
+        </div>
+
+        <div id="exchangeRateWrap" class="row g-3 mb-3 d-none">
+          <div class="col-md-6">
+            {{ form.exchange_rate.label(class="form-label fw-semibold small") }}
+            {{ form.exchange_rate(class="form-control num-tabular", id="exchangeRateInput", step="0.0001") }}
+            <div class="form-text">1 unit of expense currency in {{ selected_group.currency }} (recorded explicitly on the expense).</div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            {{ form.paid_by.label(class="form-label fw-semibold small") }}
+            {{ form.paid_by(class="form-select", id="paidBySelect") }}
+          </div>
+          <div class="col-md-6">
+            {{ form.expense_date.label(class="form-label fw-semibold small") }}
+            {{ form.expense_date(class="form-control") }}
+          </div>
+        </div>
+
+        <!-- Split Method Tabs -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Split Method</label>
+          {{ form.split_type(class="d-none", id="splitTypeSelect") }}
+          <div class="bb-split-tabs mb-3">
+            <div class="bb-split-tab active" data-split-tab="equal"><i class="bi bi-pie-chart me-1"></i> Equal Split</div>
+            <div class="bb-split-tab" data-split-tab="custom"><i class="bi bi-123 me-1"></i> Custom Amounts</div>
+            <div class="bb-split-tab" data-split-tab="percentage"><i class="bi bi-percent me-1"></i> Percentage Split</div>
+          </div>
+
+          <div id="splitValidationBanner" class="bb-split-validation-banner valid mb-3">
+            Select members and enter an amount to preview each share.
+          </div>
+
+          <div id="splitParticipantsContainer" class="d-flex flex-column gap-2">
+            {% for m in members %}
+              <div class="bb-split-row">
+                <div class="d-flex align-items-center gap-2">
+                  <input class="form-check-input participant-check" type="checkbox" name="participants" value="{{ m.id }}" id="part_{{ m.id }}" checked>
+                  <label class="form-check-label fw-semibold" for="part_{{ m.id }}">{{ m.name }}</label>
+                </div>
+                <div class="split-equal-col text-end num-tabular">
+                  <span class="small text-muted">Share: </span>
+                  <strong class="equal-share-preview" data-uid="{{ m.id }}">0.00</strong>
+                </div>
+                <div class="split-custom-col d-none" style="width: 150px;">
+                  <input type="number" step="0.01" min="0" class="form-control form-control-sm custom-share-input num-tabular" name="custom_amount_{{ m.id }}" placeholder="0.00">
+                </div>
+                <div class="split-pct-col d-none d-flex align-items-center gap-2">
+                  <input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm pct-share-input num-tabular" style="width: 90px;" data-uid="{{ m.id }}" name="percentage_{{ m.id }}" placeholder="0">
+                  <span class="small text-muted">% (<span class="pct-amount-preview num-tabular" data-uid="{{ m.id }}">0.00</span>)</span>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          {{ form.description.label(class="form-label fw-semibold small") }}
+          {{ form.description(class="form-control", rows=2, placeholder="Optional details, bill number, or notes") }}
+        </div>
+
+        <div class="row g-3 mb-4 align-items-center">
+          <div class="col-md-6">
+            {{ form.receipt.label(class="form-label fw-semibold small") }}
+            {{ form.receipt(class="form-control form-control-sm") }}
+          </div>
+          <div class="col-md-6">
+            <div class="form-check mt-3">
+              {{ form.is_recurring(class="form-check-input", id="isRecurringCheck") }}
+              {{ form.is_recurring.label(class="form-check-label small fw-semibold") }}
+            </div>
+            <div id="recurringIntervalWrap" class="mt-2 d-none">
+              {{ form.recurrence_interval(class="form-select form-select-sm") }}
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex gap-2">
+          {{ form.submit(class="btn btn-primary px-4") }}
+          <a href="{{ url_for('groups.group_details', group_id=selected_group.id) }}" class="btn btn-warm-ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>window.BILLBUDDY_DEFAULT_RATES = {{ default_rates|tojson }};</script>
+<script src="{{ url_for('static', filename='js/expense.js') }}"></script>
+{% endblock %}
