@@ -14,3 +14,20 @@ def balances():
 
 
 @balance_bp.route("/me")
+@login_required
+def my_balances():
+    overview = get_user_balance_overview(current_user.id)
+    return render_template("balances/my_balances.html", overview=overview)
+
+
+@balance_bp.route("/group/<int:group_id>")
+@login_required
+def group_balances(group_id):
+    group, membership = require_group_member(group_id)
+    ledger = compute_group_ledger(group_id)
+    return render_template(
+        "balances/group_balances.html",
+        group=group,
+        membership=membership,
+        ledger=ledger,
+    )
