@@ -61,3 +61,37 @@ def test_monthly_category_reports_and_dashboard_render(client, users):
     assert client.get("/dashboard").status_code == 200
     assert client.get("/reports/monthly").status_code == 200
     assert client.get("/reports/categories").status_code == 200
+
+
+def test_build_reports_data_empty_and_year_filtering(app, users):
+    from datetime import date
+    from app.services.report_service import build_reports_data
+
+    empty_rep = build_reports_data(users["charlie"].id)
+    assert empty_rep["total_spent_paise"] == 0
+    assert empty_rep["expense_count"] == 0
+
+    current_yr = date.today().year
+    grp = Group(name="Annual Audit", group_type="Other", currency="INR", created_by=users["charlie"].id)
+    db.session.add(grp)
+    db.session.flush()
+    db.session.add(GroupMember(group_id=grp.id, user_id=users["charlie"].id, role="organizer", status="active"))
+    db.session.commit()
+
+    create_expense(
+        group=grp,
+        actor=users["charlie"],
+        paid_by_id=users["charlie"].id,
+        title="Archive Storage",
+        original_amount_paise=45000,
+        currency="INR",
+        exchange_rate="1.0000",
+        split_type="equal",
+        participant_ids=[users["charlie"].id],
+        expense_date=date(current_yr, 6, 15),
+    )
+
+    yr_hit = build_reports_data(users["charlie"].id, group_id=grp.id, year=current_yr)
+    yr_miss = build_reports_data(users["charlie"].id, group_id=grp.id, year=current_yr - 5)
+    assert yr_hit["total_spent_paise"] == 45000
+    assert yr_miss["total_spent_paise"] == 0
