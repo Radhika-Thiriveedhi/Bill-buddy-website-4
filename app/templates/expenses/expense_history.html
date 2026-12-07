@@ -27,3 +27,32 @@
                 <td class="small">{{ exp.group.name }}</td>
                 <td class="text-end fw-bold num-tabular">{{ exp.amount_paise|currency(exp.group.currency) }}</td>
               </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No expense history yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="bb-card">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">Change Timeline</h2>
+      </div>
+      <div class="bb-card-body">
+        {% for log in logs %}
+          <div class="bb-timeline-item">
+            <span class="bb-timeline-dot"></span>
+            <div class="small fw-semibold">{{ log.user.name }} · {{ log.action }}</div>
+            {% if log.details %}<div class="small text-muted">{{ log.details }}</div>{% endif %}
+            <div class="text-muted" style="font-size: 0.72rem;">{{ log.created_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No expense edits logged yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
