@@ -138,3 +138,143 @@ def simplify_debts(net_balances: dict[int, int], member_map: dict[int, User] | N
     debtors = []
     for uid, bal in net_balances.items():
         if bal > 0:
+            creditors.append([uid, bal])
+        elif bal < 0:
+            debtors.append([uid, -bal])
+
+    # Sort descending by amount for greedy matching
+    creditors.sort(key=lambda x: (-x[1], x[0]))
+    debtors.sort(key=lambda x: (-x[1], x[0]))
+
+    transfers = []
+    i, j = 0, 0
+    while i < len(debtors) and j < len(creditors):
+        d_uid, d_amt = debtors[i]
+        c_uid, c_amt = creditors[j]
+        transfer_amt = min(d_amt, c_amt)
+        if transfer_amt > 0:
+            transfers.append({
+                "from_user_id": d_uid,
+                "to_user_id": c_uid,
+                "from_user": member_map.get(d_uid) if member_map else None,
+                "to_user": member_map.get(c_uid) if member_map else None,
+                "amount_paise": transfer_amt,
+            })
+        debtors[i][1] -= transfer_amt
+        creditors[j][1] -= transfer_amt
+        if debtors[i][1] == 0:
+            i += 1
+        if creditors[j][1] == 0:
+            j += 1
+
+    return transfers
+
+
+def get_user_balance_overview(user_id: int) -> dict:
+    """
+    Aggregate dashboard & balance overview for a user across all active groups.
+    """
+    memberships = (
+        GroupMember.query.filter_by(user_id=user_id, status="active")
+        .join(Group)
+        .filter(Group.is_archived.is_(False))
+        .all()
+    )
+
+    total_group_expenses_paise = 0
+    your_contribution_paise = 0
+    your_share_paise = 0
+    owed_to_you_paise = 0
+    you_owe_paise = 0
+    net_balance_paise = 0
+
+    group_cards = []
+    counterparty_net = defaultdict(int)  # positive => counterparty owes user; negative => user owes counterparty
+    counterparty_users = {}
+    outstanding_items = []
+
+    for gm in memberships:
+        ledger = compute_group_ledger(gm.group_id)
+        if not ledger:
+            continue
+        grp = ledger["group"]
+        g_total = ledger["total_expenses_paise"]
+        g_paid = ledger["paid_by_user"].get(user_id, 0)
+        g_share = ledger["share_by_user"].get(user_id, 0)
+        g_net = ledger["net_balances"].get(user_id, 0)
+
+        total_group_expenses_paise += g_total
+        your_contribution_paise += g_paid
+        your_share_paise += g_share
+        net_balance_paise += g_net
+
+        if g_net > 0:
+            owed_to_you_paise += g_net
+        elif g_net < 0:
+            you_owe_paise += abs(g_net)
+
+        user_transfers = []
+        for tr in ledger["active_transfers"]:
+            if tr["from_user_id"] == user_id:
+                other = tr["to_user"]
+                counterparty_net[other.id] -= tr["amount_paise"]
+                counterparty_users[other.id] = other
+                user_transfers.append({
+                    "direction": "owe",
+                    "other_user": other,
+                    "amount_paise": tr["amount_paise"],
+                    "group": grp,
+                })
+                outstanding_items.append({
+                    "direction": "owe",
+                    "other_user": other,
+                    "amount_paise": tr["amount_paise"],
+                    "group": grp,
+                })
+            elif tr["to_user_id"] == user_id:
+                other = tr["from_user"]
+                counterparty_net[other.id] += tr["amount_paise"]
+                counterparty_users[other.id] = other
+                user_transfers.append({
+                    "direction": "owed",
+                    "other_user": other,
+                    "amount_paise": tr["amount_paise"],
+                    "group": grp,
+                })
+                outstanding_items.append({
+                    "direction": "owed",
+                    "other_user": other,
+                    "amount_paise": tr["amount_paise"],
+                    "group": grp,
+                })
+
+        group_cards.append({
+            "group": grp,
+            "role": gm.role,
+            "total_expenses_paise": g_total,
+            "paid_paise": g_paid,
+            "share_paise": g_share,
+            "net_paise": g_net,
+            "transfers": user_transfers,
+            "member_count": len(grp.active_members()),
+        })
+
+    counterparty_balances = []
+    for uid, amt in sorted(counterparty_net.items(), key=lambda kv: abs(kv[1]), reverse=True):
+        if amt != 0:
+            counterparty_balances.append({
+                "user": counterparty_users[uid],
+                "net_paise": amt,
+            })
+
+    return {
+        "total_group_expenses_paise": total_group_expenses_paise,
+        "your_contribution_paise": your_contribution_paise,
+        "your_share_paise": your_share_paise,
+        "owed_to_you_paise": owed_to_you_paise,
+        "you_owe_paise": you_owe_paise,
+        "net_balance_paise": net_balance_paise,
+        "group_cards": group_cards,
+        "counterparty_balances": counterparty_balances,
+        "outstanding_items": outstanding_items,
+    }
