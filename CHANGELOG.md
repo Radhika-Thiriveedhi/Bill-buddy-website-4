@@ -1,0 +1,1 @@
+- Added brand asset `app/static/images/default-avatar.png`
