@@ -58,3 +58,14 @@ def test_circular_debt_simplifies_to_zero_transfers(app, users):
     assert ledger["net_balances"][users["charlie"].id] == 0
     assert ledger["simplified_transfers"] == []
     assert simplify_debts({1: 0, 2: 0, 3: 0}) == []
+
+
+def test_dashboard_api_summary_auth_and_totals(client, users):
+    from tests.conftest import login_as
+    assert client.get("/dashboard/api/summary", follow_redirects=False).status_code == 302
+
+    login_as(client, "alice@test.com")
+    res = client.get("/dashboard/api/summary")
+    assert res.status_code == 200
+    body = res.get_json()
+    assert "net_balance_paise" in body and "group_count" in body
