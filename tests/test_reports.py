@@ -19,3 +19,24 @@ def test_reports_csv_and_pdf_exports(client, users):
         group=grp,
         actor=users["alice"],
         paid_by_id=users["alice"].id,
+        title="Monthly Internet",
+        original_amount_paise=90000,
+        currency="INR",
+        exchange_rate="1.0000",
+        split_type="equal",
+        participant_ids=[users["alice"].id, users["bob"].id],
+        category_id=cat.id if cat else None,
+    )
+
+    login_as(client, "alice@test.com")
+    r_html = client.get("/reports/")
+    assert r_html.status_code == 200
+    assert b"Monthly Expense Trend" in r_html.data
+
+    r_csv = client.get(f"/reports/export/csv?group_id={grp.id}")
+    assert r_csv.status_code == 200
+    assert b"Monthly Internet" in r_csv.data
+
+    r_pdf = client.get(f"/reports/export/pdf?group_id={grp.id}")
+    assert r_pdf.status_code == 200
+    assert r_pdf.data[:4] == b"%PDF"
