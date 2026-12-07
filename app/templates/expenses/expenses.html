@@ -44,3 +44,49 @@
       <i class="bi bi-clock-history me-1"></i> History
     </a>
     <a href="{{ url_for('expenses.add_expense') }}" class="btn btn-sm btn-primary">
+      <i class="bi bi-plus-lg me-1"></i> Add Expense
+    </a>
+  </div>
+</div>
+
+<div class="bb-card">
+  <div class="table-responsive">
+    <table class="table table-bb mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Expense</th>
+          <th>Group</th>
+          <th>Category</th>
+          <th>Paid By</th>
+          <th>Split</th>
+          <th class="text-end">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for exp in expenses %}
+          <tr>
+            <td class="small text-muted">{{ exp.expense_date.strftime('%d %b %Y') }}</td>
+            <td>
+              <a href="{{ url_for('expenses.expense_details', expense_id=exp.id) }}" class="fw-semibold text-dark">{{ exp.title }}</a>
+              {% if exp.is_recurring %}<span class="bb-badge bb-badge-amber ms-1">{{ exp.recurrence_interval|title }}</span>{% endif %}
+            </td>
+            <td><a href="{{ url_for('groups.group_details', group_id=exp.group_id) }}" class="bb-badge bb-badge-sand">{{ exp.group.name }}</a></td>
+            <td class="small">{{ exp.category.name if exp.category else 'General' }}</td>
+            <td class="small">{{ exp.payer.name }}</td>
+            <td><span class="bb-badge bb-badge-pine">{{ exp.split_type|title }}</span></td>
+            <td class="text-end fw-bold num-tabular">
+              {{ exp.amount_paise|currency(exp.group.currency) }}
+              {% if exp.currency != exp.group.currency %}
+                <div class="small text-muted fw-normal">{{ exp.original_amount_paise|currency(exp.currency) }}</div>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No matching expenses found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
