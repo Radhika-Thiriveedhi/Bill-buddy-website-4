@@ -28,3 +28,33 @@ def test_notifications_and_payment_reminder_flow(client, users):
     res_all = client.post("/notifications/read-all", follow_redirects=True)
     assert res_all.status_code == 200
     assert Notification.query.filter_by(user_id=users["bob"].id, is_read=False).count() == 0
+
+
+def test_profile_update_and_password_change(client, users):
+    login_as(client, "alice@test.com")
+    res = client.post(
+        "/profile/edit",
+        data={
+            "form_action": "profile",
+            "name": "Alice Rao Updated",
+            "phone": "+91 90000 12345",
+            "bio": "Flatmate organizer",
+            "default_currency": "USD",
+        },
+        follow_redirects=True,
+    )
+    assert res.status_code == 200
+    assert b"Alice Rao Updated" in res.data
+
+    res_pwd = client.post(
+        "/settings",
+        data={
+            "form_action": "password",
+            "current_password": "Pass@123",
+            "new_password": "NewPass@456",
+            "confirm_password": "NewPass@456",
+        },
+        follow_redirects=True,
+    )
+    assert res_pwd.status_code == 200
+    assert users["alice"].check_password("NewPass@456")
