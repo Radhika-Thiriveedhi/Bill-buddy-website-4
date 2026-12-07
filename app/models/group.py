@@ -24,3 +24,29 @@ class Group(db.Model):
     creator = db.relationship("User", back_populates="created_groups", foreign_keys=[created_by])
     members = db.relationship(
         "GroupMember", back_populates="group", cascade="all, delete-orphan"
+    )
+    expenses = db.relationship(
+        "Expense", back_populates="group", cascade="all, delete-orphan"
+    )
+    settlements = db.relationship(
+        "Settlement", back_populates="group", cascade="all, delete-orphan"
+    )
+    custom_categories = db.relationship(
+        "Category", back_populates="group", cascade="all, delete-orphan"
+    )
+
+    def active_members(self):
+        return [m for m in self.members if m.status == "active"]
+
+    def get_member(self, user_id: int):
+        for m in self.members:
+            if m.user_id == user_id and m.status == "active":
+                return m
+        return None
+
+    def is_organizer(self, user_id: int) -> bool:
+        member = self.get_member(user_id)
+        return member is not None and member.role == "organizer"
+
+    def __repr__(self) -> str:
+        return f"<Group {self.id} {self.name}>"
