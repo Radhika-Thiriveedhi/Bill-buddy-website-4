@@ -65,3 +65,70 @@
   <div class="col-lg-7">
     <div class="bb-card h-100">
       <div class="bb-card-header"><h2 class="h6 mb-0 fw-bold">Monthly Expense Trend</h2></div>
+      <div class="bb-card-body">
+        <div class="bb-chart-box">
+          <canvas id="monthlyExpenseChart" data-labels='{{ data.monthly_labels|tojson }}' data-values='{{ data.monthly_totals|tojson }}'></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="bb-card h-100">
+      <div class="bb-card-header"><h2 class="h6 mb-0 fw-bold">Category-wise Spending</h2></div>
+      <div class="bb-card-body">
+        <div class="bb-chart-box">
+          <canvas id="categorySpendingChart" data-labels='{{ data.category_labels|tojson }}' data-values='{{ data.category_totals|tojson }}'></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="bb-card h-100">
+      <div class="bb-card-header"><h2 class="h6 mb-0 fw-bold">Group-wise Spending</h2></div>
+      <div class="bb-card-body">
+        <div class="bb-chart-box">
+          <canvas id="groupSpendingChart" data-labels='{{ data.group_labels|tojson }}' data-values='{{ data.group_totals|tojson }}'></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="bb-card h-100">
+      <div class="bb-card-header"><h2 class="h6 mb-0 fw-bold">Member Contribution vs Share</h2></div>
+      <div class="table-responsive">
+        <table class="table table-bb mb-0">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th class="text-end">Paid</th>
+              <th class="text-end">Share</th>
+              <th class="text-end">Difference</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in data.member_rows %}
+              <tr>
+                <td class="fw-semibold small">{{ row.user.name }}</td>
+                <td class="text-end num-tabular small">{{ row.paid_paise|currency(cur) }}</td>
+                <td class="text-end num-tabular small">{{ row.share_paise|currency(cur) }}</td>
+                <td class="text-end num-tabular small {{ 'amount-positive' if row.diff_paise > 0 else ('amount-negative' if row.diff_paise < 0 else '') }}">
+                  {{ '+' if row.diff_paise > 0 else '' }}{{ row.diff_paise|currency(cur) }}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No member contribution data yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}
