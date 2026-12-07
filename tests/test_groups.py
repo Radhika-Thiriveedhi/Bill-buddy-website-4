@@ -46,3 +46,30 @@ def test_group_balances_route_enforces_membership(client, users):
     client.get("/logout", follow_redirects=True)
     login_as(client, "alice@test.com")
     assert client.get(f"/balances/group/{grp.id}").status_code == 200
+
+
+def test_groups_api_summary_and_visibility(client, users):
+    grp = Group(name="Roadtrip", group_type="Friends Trip", currency="INR", created_by=users["alice"].id)
+    arch = Group(name="Old Flat", group_type="Roommates", currency="INR", is_archived=True, created_by=users["alice"].id)
+    db.session.add_all([grp, arch])
+    db.session.flush()
+    db.session.add_all([
+        GroupMember(group_id=grp.id, user_id=users["alice"].id, role="organizer", status="active"),
+        GroupMember(group_id=arch.id, user_id=users["alice"].id, role="organizer", status="active"),
+        GroupMember(group_id=grp.id, user_id=users["bob"].id, role="member", status="invited"),
+    ])
+    db.session.commit()
+
+    login_as(client, "alice@test.com")
+    res = client.get("/groups/api/summary")
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data["active_count"] == 1
+    assert data["archived_count"] == 1
+    assert data["groups"][0]["name"] == "Roadtrip"
+
+    client.get("/logout", follow_redirects=True)
+    login_as(client, "bob@test.com")
+    bob_data = client.get("/groups/api/summary").get_json()
+    assert bob_data["invited_count"] == 1
+    assert bob_data["active_count"] == 0
