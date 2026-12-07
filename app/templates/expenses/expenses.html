@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Expenses — BillBuddy{% endblock %}
+{% block page_heading %}Expenses{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">Filter and review every shared bill across your groups.</p>
+{% endblock %}
+
+{% block content %}
+<div class="bb-card p-3 mb-4">
+  <form method="GET" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Search title</label>
+      <input type="text" name="q" class="form-control form-control-sm" value="{{ search_q }}" placeholder="e.g. Rent, Groceries...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Group</label>
+      <select name="group_id" class="form-select form-select-sm">
+        <option value="">All groups</option>
+        {% for g in groups %}
+          <option value="{{ g.id }}" {{ 'selected' if filter_group_id == g.id }}>{{ g.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Category</label>
+      <select name="category_id" class="form-select form-select-sm">
+        <option value="">All categories</option>
+        {% for c in categories %}
+          <option value="{{ c.id }}" {{ 'selected' if filter_cat_id == c.id }}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
+      <a href="{{ url_for('expenses.list_expenses') }}" class="btn btn-sm btn-warm-ghost">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="small text-muted">{{ expenses|length }} expense(s) found</div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('expenses.expense_history') }}" class="btn btn-sm btn-warm-ghost">
+      <i class="bi bi-clock-history me-1"></i> History
+    </a>
+    <a href="{{ url_for('expenses.add_expense') }}" class="btn btn-sm btn-primary">
