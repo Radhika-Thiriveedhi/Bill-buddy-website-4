@@ -32,3 +32,38 @@
         <a href="{{ url_for('auth.edit_profile') }}" class="btn btn-primary w-100">Edit Profile &amp; Settings</a>
       </div>
     </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="bb-card p-4">
+      <h3 class="h5 mb-3">Financial Snapshot</h3>
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <div class="p-3 rounded-3" style="background: var(--bb-bg);">
+            <div class="small text-muted">Active Groups</div>
+            <div class="h4 mb-0 fw-bold">{{ overview.group_cards|length }}</div>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="p-3 rounded-3" style="background: var(--bb-bg);">
+            <div class="small text-muted">Total Paid by You</div>
+            <div class="h4 mb-0 fw-bold num-tabular">{{ overview.your_contribution_paise|currency(current_user.default_currency) }}</div>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="p-3 rounded-3" style="background: var(--bb-primary-soft);">
+            <div class="small" style="color: var(--bb-primary);">Owed to You</div>
+            <div class="h4 mb-0 fw-bold amount-positive num-tabular">{{ overview.owed_to_you_paise|currency(current_user.default_currency) }}</div>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="p-3 rounded-3" style="background: var(--bb-accent-soft);">
+            <div class="small" style="color: var(--bb-accent-hover);">You Owe</div>
+            <div class="h4 mb-0 fw-bold amount-negative num-tabular">{{ overview.you_owe_paise|currency(current_user.default_currency) }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
