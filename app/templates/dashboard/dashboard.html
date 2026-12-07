@@ -115,3 +115,120 @@
         {% else %}
           <div class="text-center py-4 text-muted">
             <i class="bi bi-check2-circle fs-3 d-block mb-1" style="color: var(--bb-primary);"></i>
+            You have no outstanding debts right now.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Monthly chart -->
+    <div class="bb-card mb-4">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">Monthly Spending Trend</h2>
+        <a href="{{ url_for('reports.reports') }}" class="small fw-semibold">Full Reports</a>
+      </div>
+      <div class="bb-card-body">
+        {% if chart_data.monthly_labels %}
+          <div class="bb-chart-box" style="height: 230px;">
+            <canvas id="dashboardTrendChart" data-labels='{{ chart_data.monthly_labels|tojson }}' data-values='{{ chart_data.monthly_totals|tojson }}'></canvas>
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">Add expenses to view your monthly spending trend.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Recent expenses -->
+    <div class="bb-card">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">Recent Group Expenses</h2>
+        <a href="{{ url_for('expenses.list_expenses') }}" class="small fw-semibold">All Expenses</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-bb mb-0">
+          <thead>
+            <tr>
+              <th>Expense</th>
+              <th>Group</th>
+              <th>Paid By</th>
+              <th class="text-end">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for exp in recent_expenses %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('expenses.expense_details', expense_id=exp.id) }}" class="fw-semibold text-dark">{{ exp.title }}</a>
+                  <div class="small text-muted">{{ exp.expense_date.strftime('%d %b %Y') }} · {{ exp.split_type|title }}</div>
+                </td>
+                <td><span class="bb-badge bb-badge-sand">{{ exp.group.name }}</span></td>
+                <td class="small">{{ exp.payer.name }}</td>
+                <td class="text-end fw-bold num-tabular">{{ exp.amount_paise|currency(exp.group.currency) }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No expenses recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: My Groups + Timeline -->
+  <div class="col-lg-4">
+    <div class="bb-card mb-4">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">Your Groups</h2>
+        <a href="{{ url_for('groups.create_group') }}" class="btn btn-sm btn-warm-ghost">+ New</a>
+      </div>
+      <div class="bb-card-body d-flex flex-column gap-2">
+        {% for gc in overview.group_cards %}
+          <a href="{{ url_for('groups.group_details', group_id=gc.group.id) }}" class="p-3 rounded-3 border d-block text-decoration-none" style="border-color: var(--bb-border) !important; background: var(--bb-bg);">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="fw-bold text-dark">{{ gc.group.name }}</div>
+                <div class="small text-muted">{{ gc.group.group_type }} · {{ gc.member_count }} members</div>
+              </div>
+              <span class="bb-badge {{ 'bb-badge-pine' if gc.role == 'organizer' else 'bb-badge-sand' }}">{{ gc.role|title }}</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top small" style="border-color: var(--bb-border) !important;">
+              <span class="text-muted">Your net</span>
+              <span class="num-tabular {{ 'amount-positive' if gc.net_paise > 0 else ('amount-negative' if gc.net_paise < 0 else 'amount-neutral') }}">
+                {% if gc.net_paise > 0 %}+{{ gc.net_paise|currency(gc.group.currency) }}{% elif gc.net_paise < 0 %}{{ gc.net_paise|currency(gc.group.currency) }}{% else %}Settled{% endif %}
+              </span>
+            </div>
+          </a>
+        {% else %}
+          <div class="text-center py-3 text-muted small">
+            No groups yet. <a href="{{ url_for('groups.create_group') }}">Create one now</a>.
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="bb-card">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">Recent Activity</h2>
+      </div>
+      <div class="bb-card-body">
+        {% for log in recent_activity %}
+          <div class="bb-timeline-item">
+            <span class="bb-timeline-dot"></span>
+            <div class="small fw-semibold">{{ log.user.name }} · {{ log.action }}</div>
+            {% if log.details %}
+              <div class="small text-muted">{{ log.details }}</div>
+            {% endif %}
+            <div class="text-muted" style="font-size: 0.72rem;">{{ log.created_at.strftime('%d %b, %I:%M %p') }}</div>
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No activity logged yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
