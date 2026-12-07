@@ -30,3 +30,36 @@ class ExpenseForm(FlaskForm):
             ("GBP", "GBP (£)"),
             ("AED", "AED"),
             ("SGD", "SGD (S$)"),
+        ],
+        default="INR",
+    )
+    exchange_rate = DecimalField(
+        "Rate to group currency",
+        places=4,
+        default=1.0,
+        validators=[Optional(), NumberRange(min=0.0001)],
+    )
+    paid_by = SelectField("Paid by", coerce=int, validators=[DataRequired()])
+    category_id = SelectField("Category", coerce=int, validators=[Optional()])
+    split_type = SelectField(
+        "Split method",
+        choices=[
+            ("equal", "Equal split"),
+            ("custom", "Custom amounts"),
+            ("percentage", "Percentage split"),
+        ],
+        default="equal",
+    )
+    expense_date = DateField("Date", default=date.today, validators=[DataRequired()])
+    description = TextAreaField("Notes / description", validators=[Optional(), Length(max=500)])
+    receipt = FileField(
+        "Attach receipt (optional)",
+        validators=[Optional(), FileAllowed(["png", "jpg", "jpeg", "webp", "pdf"], "Images or PDF only.")],
+    )
+    is_recurring = BooleanField("Recurring expense")
+    recurrence_interval = SelectField(
+        "Repeat frequency",
+        choices=[("none", "Does not repeat"), ("weekly", "Weekly"), ("monthly", "Monthly"), ("yearly", "Yearly")],
+        default="none",
+    )
+    submit = SubmitField("Save Expense")
