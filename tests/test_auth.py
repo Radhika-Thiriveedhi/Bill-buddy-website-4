@@ -17,3 +17,23 @@ def test_register_and_login_flow(client, app):
     )
     assert res.status_code == 200
     assert b"Overview" in res.data
+
+    user = User.query.filter_by(email="priya@example.com").first()
+    assert user is not None
+    assert user.check_password("secret123")
+
+    client.get("/logout", follow_redirects=True)
+    bad = client.post("/login", data={"email": "priya@example.com", "password": "wrong"})
+    assert bad.status_code == 401
+
+
+def test_admin_route_access_control(client, users):
+    login_as(client, "alice@test.com")
+    res = client.get("/admin/")
+    assert res.status_code == 403
+
+    client.get("/logout", follow_redirects=True)
+    login_as(client, "admin@test.com", "Admin@123")
+    res_admin = client.get("/admin/")
+    assert res_admin.status_code == 200
+    assert b"Platform Admin Dashboard" in res_admin.data
