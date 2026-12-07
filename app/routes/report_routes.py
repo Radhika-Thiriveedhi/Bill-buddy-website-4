@@ -43,3 +43,49 @@ def monthly_report():
 
 @report_bp.route("/categories")
 @login_required
+def category_report():
+    group_id = request.args.get("group_id", type=int)
+    year = request.args.get("year", type=int)
+    data = build_reports_data(current_user.id, group_id=group_id, year=year)
+    return render_template(
+        "reports/category_report.html",
+        data=data,
+        selected_group_id=group_id,
+        selected_year=year,
+    )
+
+
+@report_bp.route("/export/csv")
+@login_required
+def export_csv():
+    group_id = request.args.get("group_id", type=int)
+    year = request.args.get("year", type=int)
+    data = build_reports_data(current_user.id, group_id=group_id, year=year)
+    filename, content = generate_csv_report(
+        data, save_dir=current_app.config.get("EXPORTS_REPORTS_FOLDER")
+    )
+    return send_file(
+        io.BytesIO(content),
+        mimetype="text/csv",
+        as_attachment=True,
+        download_name=filename,
+    )
+
+
+@report_bp.route("/export/pdf")
+@login_required
+def export_pdf():
+    group_id = request.args.get("group_id", type=int)
+    year = request.args.get("year", type=int)
+    data = build_reports_data(current_user.id, group_id=group_id, year=year)
+    filename, content = generate_pdf_statement(
+        data,
+        user_name=current_user.name,
+        save_dir=current_app.config.get("EXPORTS_STATEMENTS_FOLDER"),
+    )
+    return send_file(
+        io.BytesIO(content),
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=filename,
+    )
