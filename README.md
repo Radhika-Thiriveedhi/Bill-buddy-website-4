@@ -2,7 +2,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11-1B6B50.svg)](https://python.org)
 [![Flask](https://img.shields.io/badge/Flask-3.0-C9643B.svg)](https://flask.palletsprojects.com)
-[![Tests](https://img.shields.io/badge/Tests-32_Passing-1B6B50.svg)](#running-tests)
+[![Tests](https://img.shields.io/badge/Tests-43_Passing-1B6B50.svg)](#running-tests)
 [![CI](https://github.com/Radhika-Thiriveedhi/Bill-buddy-website-4/actions/workflows/ci.yml/badge.svg)](https://github.com/Radhika-Thiriveedhi/Bill-buddy-website-4/actions/workflows/ci.yml)
 
 BillBuddy is a full-stack FinTech web application built with **Python, Flask, SQLAlchemy, SQLite, Bootstrap 5, Chart.js, ReportLab, and Pytest**. It helps roommates, travel groups, office teams, and families track shared bills, split costs accurately, simplify circular debts, and export clean financial reports.
@@ -47,6 +47,9 @@ python scripts/verify_platform.py
 - `GET /balances/api/overview` — Authenticated detailed contribution and share totals
 - `GET /notifications/api/unread-count` — Unread alert counter for signed-in user
 - `GET /reports/api/summary` — User expense and category analytics summary
+- `GET /groups/api/summary` — Active, archived, and invited group overview
+- `GET /expenses/api/summary` — Group-filtered expense count and totals in paise
+- `GET /settlements/api/overview` — Recorded settlements and pending transfers
 - `GET /admin/api/summary` — Admin-only platform KPI metrics
 
 ## Contributors
