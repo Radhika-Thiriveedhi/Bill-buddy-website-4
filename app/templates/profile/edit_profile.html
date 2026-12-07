@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Settings &amp; Edit Profile — BillBuddy{% endblock %}
+{% block page_heading %}Profile &amp; Account Settings{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="bb-card p-4">
+      <h2 class="h5 mb-3">Personal Information</h2>
+      <form method="POST" enctype="multipart/form-data" novalidate>
+        {{ profile_form.hidden_tag() }}
+        <input type="hidden" name="form_action" value="profile">
+        <div class="mb-3">
+          {{ profile_form.name.label(class="form-label fw-semibold small") }}
+          {{ profile_form.name(class="form-control") }}
+          {% for err in profile_form.name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            {{ profile_form.phone.label(class="form-label fw-semibold small") }}
+            {{ profile_form.phone(class="form-control") }}
+          </div>
+          <div class="col-sm-6">
+            {{ profile_form.default_currency.label(class="form-label fw-semibold small") }}
+            {{ profile_form.default_currency(class="form-select") }}
+          </div>
+        </div>
+        <div class="mb-3">
+          {{ profile_form.bio.label(class="form-label fw-semibold small") }}
+          {{ profile_form.bio(class="form-control", rows=3) }}
+        </div>
+        <div class="mb-4">
+          {{ profile_form.avatar.label(class="form-label fw-semibold small") }}
+          {{ profile_form.avatar(class="form-control form-control-sm") }}
+        </div>
+        <div class="d-flex gap-2">
+          {{ profile_form.submit(class="btn btn-primary") }}
+          <a href="{{ url_for('auth.profile') }}" class="btn btn-warm-ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="bb-card p-4">
+      <h2 class="h5 mb-3">Security &amp; Password</h2>
+      <form method="POST" novalidate>
+        {{ password_form.hidden_tag() }}
+        <input type="hidden" name="form_action" value="password">
+        <div class="mb-3">
+          {{ password_form.current_password.label(class="form-label fw-semibold small") }}
+          {{ password_form.current_password(class="form-control") }}
+        </div>
+        <div class="mb-3">
+          {{ password_form.new_password.label(class="form-label fw-semibold small") }}
+          {{ password_form.new_password(class="form-control") }}
+        </div>
+        <div class="mb-4">
+          {{ password_form.confirm_password.label(class="form-label fw-semibold small") }}
+          {{ password_form.confirm_password(class="form-control") }}
+        </div>
+        {{ password_form.submit(class="btn btn-warm-ghost w-100") }}
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
