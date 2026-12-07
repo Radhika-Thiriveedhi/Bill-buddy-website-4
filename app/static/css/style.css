@@ -386,3 +386,14 @@ a:hover {
   outline: 2px solid var(--bb-primary);
   outline-offset: 2px;
 }
+
+/* Clean Statement & Report Printing */
+@media print {
+  .navbar, .btn, .bb-hero-pill {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF;
+    color: #000000;
+  }
+}
