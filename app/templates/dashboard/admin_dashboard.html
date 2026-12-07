@@ -102,3 +102,107 @@
   <!-- User Management -->
   <div class="col-lg-7">
     <div class="bb-card">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">User Management</h2>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-bb mb-0">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th class="text-end">Manage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td>
+                  <div class="fw-semibold small">{{ u.name }}</div>
+                  <div class="text-muted" style="font-size: 0.75rem;">{{ u.email }}</div>
+                </td>
+                <td><span class="bb-badge {{ 'bb-badge-pine' if u.is_admin else 'bb-badge-sand' }}">{{ u.role|title }}</span></td>
+                <td>
+                  <span class="bb-badge {{ 'bb-badge-pine' if u.is_active else 'bb-badge-terracotta' }}">
+                    {{ 'Active' if u.is_active else 'Inactive' }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  {% if u.id != current_user.id %}
+                    <div class="d-inline-flex gap-1">
+                      <form method="POST" action="{{ url_for('admin.toggle_user_active', user_id=u.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-warm-ghost">
+                          {{ 'Deactivate' if u.is_active else 'Activate' }}
+                        </button>
+                      </form>
+                      <form method="POST" action="{{ url_for('admin.toggle_user_role', user_id=u.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="role" value="{{ 'member' if u.is_admin else 'admin' }}">
+                        <button type="submit" class="btn btn-sm btn-outline-primary">
+                          {{ 'Make Member' if u.is_admin else 'Make Admin' }}
+                        </button>
+                      </form>
+                    </div>
+                  {% else %}
+                    <span class="small text-muted">Current Admin</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Group Monitoring & Logs -->
+  <div class="col-lg-5">
+    <div class="bb-card mb-4">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">Group Monitoring</h2>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-bb mb-0">
+          <thead>
+            <tr>
+              <th>Group</th>
+              <th>Members</th>
+              <th>Expenses</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for g in groups %}
+              <tr>
+                <td>
+                  <div class="fw-semibold small">{{ g.name }}</div>
+                  <div class="text-muted" style="font-size: 0.75rem;">{{ g.group_type }} · Created by {{ g.creator.name }}</div>
+                </td>
+                <td class="small">{{ g.active_members()|length }}</td>
+                <td class="small fw-semibold">{{ g.expenses|length }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="bb-card">
+      <div class="bb-card-header">
+        <h2 class="h6 mb-0 fw-bold">Platform Activity Log</h2>
+      </div>
+      <div class="bb-card-body" style="max-height: 300px; overflow-y: auto;">
+        {% for log in recent_logs %}
+          <div class="bb-timeline-item">
+            <span class="bb-timeline-dot"></span>
+            <div class="small fw-semibold">{{ log.user.name }}: {{ log.action }}</div>
+            {% if log.details %}<div class="small text-muted">{{ log.details }}</div>{% endif %}
+            <div class="text-muted" style="font-size: 0.72rem;">{{ log.created_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
