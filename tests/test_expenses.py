@@ -102,3 +102,52 @@ def test_expenses_api_summary_and_group_members_endpoint(client, users):
     client.get("/logout", follow_redirects=True)
     login_as(client, "charlie@test.com")
     assert client.get(f"/expenses/api/summary?group_id={grp.id}").status_code == 403
+
+
+def test_recurring_repeat_report_and_search_filter(client, users):
+    from app.models import ActivityLog
+    grp = Group(name="Lease Group", group_type="Roommates", currency="INR", created_by=users["alice"].id)
+    db.session.add(grp)
+    db.session.flush()
+    db.session.add_all([
+        GroupMember(group_id=grp.id, user_id=users["alice"].id, role="organizer", status="active"),
+        GroupMember(group_id=grp.id, user_id=users["bob"].id, role="member", status="active"),
+    ])
+    db.session.commit()
+
+    login_as(client, "alice@test.com")
+    client.post(
+        "/expenses/add",
+        data={
+            "group_id": grp.id,
+            "title": "Broadband Fiber",
+            "amount": "999.00",
+            "currency": "INR",
+            "exchange_rate": "1.0000",
+            "paid_by": users["alice"].id,
+            "category_id": 0,
+            "split_type": "equal",
+            "expense_date": date.today().isoformat(),
+            "is_recurring": "y",
+            "recurrence_interval": "monthly",
+            "participants": [str(users["alice"].id), str(users["bob"].id)],
+        },
+        follow_redirects=True,
+    )
+    orig = Expense.query.filter_by(title="Broadband Fiber").first()
+    assert orig is not None and orig.is_recurring is True
+
+    rep_res = client.post(f"/expenses/{orig.id}/repeat", follow_redirects=True)
+    assert rep_res.status_code == 200
+    assert Expense.query.filter_by(group_id=grp.id).count() == 2
+
+    flag_res = client.post(
+        f"/expenses/{orig.id}/report",
+        data={"reason": "Verify router fee split"},
+        follow_redirects=True,
+    )
+    assert flag_res.status_code == 200
+    assert ActivityLog.query.filter_by(entity_id=orig.id, is_reported=True).first() is not None
+
+    search_res = client.get("/expenses/?q=Broadband")
+    assert search_res.status_code == 200 and b"Broadband Fiber" in search_res.data
