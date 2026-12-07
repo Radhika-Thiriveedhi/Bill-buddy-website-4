@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Notifications — BillBuddy{% endblock %}
+{% block page_heading %}Notifications{% endblock %}
+{% block page_subheading %}
+  <p class="small text-muted mb-0">Group invitations, expense updates, settlements, and payment reminders.</p>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-end mb-3">
+  <form method="POST" action="{{ url_for('notifications.read_all') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-sm btn-warm-ghost">Mark All as Read</button>
+  </form>
+</div>
+
+{% if pending_invites %}
+  <div class="bb-card p-3 mb-4" style="background: var(--bb-amber-soft);">
+    <h2 class="h6 fw-bold mb-2">Group Invitations</h2>
+    {% for inv in pending_invites %}
+      <div class="d-flex justify-content-between align-items-center p-2 bg-white rounded-3 border mb-2">
+        <div class="small"><strong>{{ inv.group.name }}</strong> ({{ inv.role|title }})</div>
+        <div class="d-flex gap-2">
+          <form method="POST" action="{{ url_for('members.accept_invite', membership_id=inv.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-primary" type="submit">Accept</button>
+          </form>
+          <form method="POST" action="{{ url_for('members.decline_invite', membership_id=inv.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-warm-ghost" type="submit">Decline</button>
+          </form>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
