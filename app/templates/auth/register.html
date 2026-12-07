@@ -26,3 +26,32 @@
           </div>
           <div class="row g-3 mb-3">
             <div class="col-sm-6">
+              {{ form.phone.label(class="form-label fw-semibold small") }}
+              {{ form.phone(class="form-control", placeholder="+91 98...") }}
+            </div>
+            <div class="col-sm-6">
+              {{ form.default_currency.label(class="form-label fw-semibold small") }}
+              {{ form.default_currency(class="form-select") }}
+            </div>
+          </div>
+          <div class="mb-3">
+            {{ form.password.label(class="form-label fw-semibold small") }}
+            {{ form.password(class="form-control", placeholder="At least 6 characters") }}
+            {% for err in form.password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="mb-4">
+            {{ form.confirm_password.label(class="form-label fw-semibold small") }}
+            {{ form.confirm_password(class="form-control", placeholder="Re-enter password") }}
+            {% for err in form.confirm_password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+          {{ form.submit(class="btn btn-primary w-100 py-2") }}
+        </form>
+
+        <p class="text-center small text-muted mt-4 mb-0">
+          Already have an account? <a href="{{ url_for('auth.login') }}" class="fw-semibold">Sign in</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
