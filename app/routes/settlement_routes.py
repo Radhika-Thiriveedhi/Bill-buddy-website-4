@@ -1,4 +1,4 @@
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from extensions import db
 from app.forms import SettlementForm
@@ -153,3 +153,29 @@ def remind_member():
     send_payment_reminder(group, current_user, debtor, amount_paise)
     flash(f"Payment reminder sent to {debtor.name}.", "success")
     return redirect(request.referrer or url_for("balances.group_balances", group_id=group.id))
+
+
+@settlement_bp.route("/api/overview")
+@login_required
+def api_settlements_overview():
+    """Return JSON settlement metrics and pending transfer counts for accessible groups."""
+    group_id = request.args.get("group_id", type=int)
+    if group_id:
+        require_group_member(group_id)
+        target_ids = [group_id]
+    else:
+        target_ids = [g.id for g in _get_active_groups(current_user.id)]
+
+    settlements = Settlement.query.filter(Settlement.group_id.in_(target_ids)).all() if target_ids else []
+    total_settled_paise = sum(s.amount_paise for s in settlements)
+    pending_transfers = 0
+    for gid in target_ids:
+        ledger = compute_group_ledger(gid)
+        pending_transfers += len(ledger.get("active_transfers", []))
+
+    return jsonify({
+        "group_id": group_id,
+        "settlement_count": len(settlements),
+        "total_settled_paise": total_settled_paise,
+        "pending_transfer_count": pending_transfers,
+    })
