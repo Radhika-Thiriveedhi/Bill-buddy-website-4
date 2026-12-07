@@ -63,3 +63,69 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (mode === "custom") {
       const sum = people.reduce((acc, p) => acc + (parseFloat(p.val || "0") || 0), 0);
       const diff = total - sum;
+      if (Math.abs(diff) <= 0.01 && total > 0) {
+        summaryEl.className = "bb-split-validation-banner valid";
+        summaryEl.textContent = `Custom amounts match total ₹${total.toFixed(2)}.`;
+      } else {
+        summaryEl.className = "bb-split-validation-banner invalid";
+        summaryEl.textContent = `Entered ₹${sum.toFixed(2)} of ₹${total.toFixed(2)} (Remaining: ₹${diff.toFixed(2)})`;
+      }
+    } else {
+      const pctSum = people.reduce((acc, p) => acc + (parseFloat(p.val || "0") || 0), 0);
+      const rem = 100 - pctSum;
+      if (Math.abs(rem) <= 0.01) {
+        summaryEl.className = "bb-split-validation-banner valid";
+        summaryEl.textContent = `Percentages add up to 100.00% (₹${total.toFixed(2)}).`;
+      } else {
+        summaryEl.className = "bb-split-validation-banner invalid";
+        summaryEl.textContent = `Percentages total ${pctSum.toFixed(2)}% (Remaining: ${rem.toFixed(2)}%)`;
+      }
+    }
+
+    if (applyLink) {
+      applyLink.href = `/expenses/add?amount=${encodeURIComponent(total.toFixed(2))}&split_type=${encodeURIComponent(mode)}`;
+    }
+
+    rowsBody.querySelectorAll(".calc-name-input").forEach((inp) => {
+      inp.addEventListener("input", (e) => {
+        people[parseInt(e.target.dataset.idx, 10)].name = e.target.value;
+      });
+    });
+    rowsBody.querySelectorAll(".calc-val-input").forEach((inp) => {
+      inp.addEventListener("input", (e) => {
+        people[parseInt(e.target.dataset.idx, 10)].val = e.target.value;
+        // Update totals without losing focus
+        const modeNow = modeSelect.value;
+        const totNow = parseFloat(totalInput.value || "0") || 0;
+        const tr = e.target.closest("tr");
+        const val = parseFloat(e.target.value || "0") || 0;
+        const share = modeNow === "custom" ? val : (totNow * val) / 100;
+        tr.lastElementChild.textContent = `₹${share.toFixed(2)}`;
+        if (modeNow === "custom") {
+          const sum = people.reduce((acc, p) => acc + (parseFloat(p.val || "0") || 0), 0);
+          const diff = totNow - sum;
+          summaryEl.className = `bb-split-validation-banner ${Math.abs(diff) <= 0.01 && totNow > 0 ? "valid" : "invalid"}`;
+          summaryEl.textContent = Math.abs(diff) <= 0.01 && totNow > 0
+            ? `Custom amounts match total ₹${totNow.toFixed(2)}.`
+            : `Entered ₹${sum.toFixed(2)} of ₹${totNow.toFixed(2)} (Remaining: ₹${diff.toFixed(2)})`;
+        } else {
+          const pctSum = people.reduce((acc, p) => acc + (parseFloat(p.val || "0") || 0), 0);
+          const rem = 100 - pctSum;
+          summaryEl.className = `bb-split-validation-banner ${Math.abs(rem) <= 0.01 ? "valid" : "invalid"}`;
+          summaryEl.textContent = Math.abs(rem) <= 0.01
+            ? `Percentages add up to 100.00% (₹${totNow.toFixed(2)}).`
+            : `Percentages total ${pctSum.toFixed(2)}% (Remaining: ${rem.toFixed(2)}%)`;
+        }
+      });
+    });
+  }
+
+  totalInput.addEventListener("input", render);
+  modeSelect.addEventListener("change", render);
+  countInput.addEventListener("change", () => {
+    syncPeopleCount(countInput.value);
+    render();
+  });
+
+  render();
+});
