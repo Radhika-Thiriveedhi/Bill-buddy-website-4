@@ -1,0 +1,12 @@
+.bb-chart-box {
+  position: relative;
+  height: 290px;
+  width: 100%;
+}
+
+.bb-report-filter-bar {
+  background-color: var(--bb-surface);
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius-md);
+  padding: 1rem 1.25rem;
+}
